@@ -6,6 +6,7 @@ import {
   normalizeItemTypeSlug,
   formatItemTypeTitle,
   getItemTypeDescription,
+  buildContentPreview,
 } from "@/lib/item-utils";
 
 export type { ItemTypeInfo };
@@ -87,6 +88,62 @@ export interface ItemDetail {
   itemType: ItemTypeInfo;
   tags: string[];
   collections: ItemDetailCollection[];
+}
+
+export interface SearchableItem {
+  id: string;
+  title: string;
+  type: string;
+  typeIcon: string;
+  typeColor: string;
+  contentPreview: string | null;
+}
+
+/**
+ * Fetches lightweight searchable items for a user's global command palette.
+ */
+export async function getSearchableItems(
+  userId: string,
+): Promise<SearchableItem[]> {
+  if (!userId) {
+    return [];
+  }
+
+  const items = await prisma.item.findMany({
+    where: {
+      userId,
+    },
+    orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+    select: {
+      id: true,
+      title: true,
+      content: true,
+      description: true,
+      url: true,
+      fileName: true,
+      itemType: {
+        select: {
+          name: true,
+          icon: true,
+          color: true,
+        },
+      },
+    },
+  });
+
+  return items.map((item) => ({
+    id: item.id,
+    title: item.title,
+    type: item.itemType.name,
+    typeIcon: item.itemType.icon,
+    typeColor: item.itemType.color,
+    contentPreview: buildContentPreview({
+      content: item.content,
+      description: item.description,
+      url: item.url,
+      fileName: item.fileName,
+    }),
+  }));
 }
 
 /**

@@ -1,16 +1,27 @@
-# Current Feature
+# Current Feature: Global Search / Command Palette
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Implement a global command palette triggered via `Cmd+K` (Mac) / `Ctrl+K` (Windows) and clicking the `TopBar` search input (with `⌘K` hint in placeholder)
+- Support client-side fuzzy search across all user items and collections with no server round-trips during search
+- Display grouped search results separated into **Items** (showing item type icon) and **Collections** (showing collection item count)
+- Support full keyboard navigation (arrow keys to move selection, `Enter` to select, `Esc` to close)
+- Navigate to the corresponding item drawer (via `ItemDrawerProvider`) or collection page (`/collections/[id]`) upon selection
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec Source**: `context/features/global-search-spec.md`
+- **UI Component**: Use shadcn `cmdk` (`Command`) component (`CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`)
+- **Search Architecture**: Pre-fetch searchable data on app load and run client-side fuzzy search
+- **Searchable Payload**:
+  - Items: `id`, `title`, `type`, `content` preview
+  - Collections: `id`, `name`, `itemCount`
+- **Data Fetching**: Reuse existing data fetching functions (`src/lib/db/items.ts`, `src/lib/db/collections.ts`) where possible
+- **Existing TopBar**: Check `src/components/dashboard/top-bar.tsx` which already renders a search input with a `⌘K` badge and `aria-label="Search items"`
 
 ## History
 

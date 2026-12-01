@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getSidebarData } from "@/lib/db/items";
+import { getGlobalSearchData } from "@/lib/db/search";
 import { SidebarProvider } from "@/components/dashboard/sidebar-context";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { MobileSidebar } from "@/components/dashboard/mobile-sidebar";
@@ -18,14 +19,17 @@ export default async function DashboardLayout({
   if (!session?.user?.id) {
     redirect("/sign-in?callbackUrl=/dashboard");
   }
-  const sidebarData = await getSidebarData(session.user.id);
+  const [sidebarData, searchData] = await Promise.all([
+    getSidebarData(session.user.id),
+    getGlobalSearchData(session.user.id),
+  ]);
 
   return (
     <SidebarProvider>
       <ItemDrawerProvider>
         <div className="h-screen w-full overflow-hidden bg-background text-foreground flex flex-col">
           {/* Full-width TopBar fixed across top */}
-          <TopBar />
+          <TopBar searchData={searchData} />
 
           {/* Layout Area below TopBar */}
           <div className="flex flex-1 h-[calc(100vh-3.5rem)] w-full overflow-hidden">

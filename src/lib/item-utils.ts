@@ -446,3 +446,62 @@ export function getFileIconInfo(filename?: string | null): FileIconInfo {
     extension: ext,
   };
 }
+
+/**
+ * Builds a single-line truncated content preview string for search results.
+ */
+export function buildContentPreview(
+  fields: {
+    content?: string | null;
+    description?: string | null;
+    url?: string | null;
+    fileName?: string | null;
+  },
+  maxLength: number = 120,
+): string | null {
+  const raw =
+    fields.content?.trim() ||
+    fields.description?.trim() ||
+    fields.url?.trim() ||
+    fields.fileName?.trim() ||
+    "";
+
+  if (!raw) {
+    return null;
+  }
+
+  const normalized = raw.replace(/\s+/g, " ").trim();
+  if (!normalized) {
+    return null;
+  }
+
+  if (maxLength <= 0) {
+    return "";
+  }
+
+  if (normalized.length <= maxLength) {
+    return normalized;
+  }
+
+  if (maxLength <= 1) {
+    return normalized.slice(0, maxLength);
+  }
+
+  return `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+/**
+ * Extracts the human-readable label from a composite command item value
+ * formatted as `<kind>::<id>::<label>`.
+ */
+export function extractSearchLabel(value: string): string {
+  const firstIdx = value.indexOf("::");
+  if (firstIdx === -1) {
+    return value;
+  }
+  const secondIdx = value.indexOf("::", firstIdx + 2);
+  if (secondIdx === -1) {
+    return value.slice(firstIdx + 2);
+  }
+  return value.slice(secondIdx + 2);
+}

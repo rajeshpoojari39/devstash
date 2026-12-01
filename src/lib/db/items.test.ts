@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createItem, updateItem } from "@/lib/db/items";
+import { createItem, updateItem, getSearchableItems } from "@/lib/db/items";
 import { prisma } from "@/lib/prisma";
 
 vi.mock("@/lib/prisma", () => ({
@@ -18,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
     },
     item: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -240,5 +241,83 @@ describe("items DB collection assignment", () => {
         data: { isFavorite: true },
       }),
     );
+  });
+
+  it("getSearchableItems returns user-scoped lightweight items with content previews", async () => {
+    vi.mocked(prisma.item.findMany).mockResolvedValue([
+      {
+        id: "item-1",
+        title: "useDebounce",
+        content: "export function useDebounce() {\n  return null;\n}",
+        description: "Debounce hook",
+        url: null,
+        fileName: null,
+        itemType: {
+          name: "snippet",
+          icon: "Code",
+          color: "#3b82f6",
+        },
+      },
+      {
+        id: "item-2",
+        title: "Next.js Docs",
+        content: null,
+        description: null,
+        url: "https://nextjs.org/docs",
+        fileName: null,
+        itemType: {
+          name: "link",
+          icon: "Link",
+          color: "#10b981",
+        },
+      },
+    ] as never);
+
+    const results = await getSearchableItems("user-1");
+
+    expect(prisma.item.findMany).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
+      orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        description: true,
+        url: true,
+        fileName: true,
+        itemType: {
+          select: {
+            name: true,
+            icon: true,
+            color: true,
+          },
+        },
+      },
+    });
+
+    expect(results).toEqual([
+      {
+        id: "item-1",
+        title: "useDebounce",
+        type: "snippet",
+        typeIcon: "Code",
+        typeColor: "#3b82f6",
+        contentPreview: "export function useDebounce() { return null; }",
+      },
+      {
+        id: "item-2",
+        title: "Next.js Docs",
+        type: "link",
+        typeIcon: "Link",
+        typeColor: "#10b981",
+        contentPreview: "https://nextjs.org/docs",
+      },
+    ]);
+  });
+
+  it("getSearchableItems returns empty array when userId is empty", async () => {
+    const results = await getSearchableItems("");
+    expect(results).toEqual([]);
+    expect(prisma.item.findMany).not.toHaveBeenCalled();
   });
 });

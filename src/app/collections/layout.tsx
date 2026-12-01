@@ -1,5 +1,6 @@
 import { requireAuthenticatedUserId } from "@/lib/auth";
 import { getSidebarData } from "@/lib/db/items";
+import { getGlobalSearchData } from "@/lib/db/search";
 import { SidebarProvider } from "@/components/dashboard/sidebar-context";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { MobileSidebar } from "@/components/dashboard/mobile-sidebar";
@@ -14,14 +15,17 @@ export default async function CollectionsLayout({
   children: React.ReactNode;
 }>) {
   const targetUserId = await requireAuthenticatedUserId("/collections");
-  const sidebarData = await getSidebarData(targetUserId);
+  const [sidebarData, searchData] = await Promise.all([
+    getSidebarData(targetUserId),
+    getGlobalSearchData(targetUserId),
+  ]);
 
   return (
     <SidebarProvider>
       <ItemDrawerProvider>
         <div className="h-screen w-full overflow-hidden bg-background text-foreground flex flex-col">
           {/* Full-width TopBar fixed across top */}
-          <TopBar />
+          <TopBar searchData={searchData} />
 
           {/* Layout Area below TopBar */}
           <div className="flex flex-1 h-[calc(100vh-3.5rem)] w-full overflow-hidden">

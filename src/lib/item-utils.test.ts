@@ -14,6 +14,8 @@ import {
   formatFileSize,
   getFileExtension,
   getFileIconInfo,
+  buildContentPreview,
+  extractSearchLabel,
 } from "@/lib/item-utils";
 import {
   FileText,
@@ -370,6 +372,85 @@ describe("item-utils", () => {
 
       const infoNoExt = getFileIconInfo("NO_EXTENSION_FILE");
       expect(infoNoExt.icon).toBe(File);
+    });
+  });
+
+  describe("buildContentPreview", () => {
+    it("prioritizes content, then description, url, and fileName", () => {
+      expect(
+        buildContentPreview({
+          content: "const a = 1;",
+          description: "desc",
+          url: "https://example.com",
+          fileName: "a.ts",
+        }),
+      ).toBe("const a = 1;");
+
+      expect(
+        buildContentPreview({
+          content: "   ",
+          description: "Helpful description",
+          url: "https://example.com",
+        }),
+      ).toBe("Helpful description");
+
+      expect(
+        buildContentPreview({
+          content: null,
+          description: null,
+          url: "https://nextjs.org/docs",
+        }),
+      ).toBe("https://nextjs.org/docs");
+
+      expect(
+        buildContentPreview({
+          fileName: "schema.prisma",
+        }),
+      ).toBe("schema.prisma");
+    });
+
+    it("normalizes whitespace and truncates long text with ellipsis", () => {
+      expect(
+        buildContentPreview({
+          content: "line 1\n\n   line 2\t\tline 3",
+        }),
+      ).toBe("line 1 line 2 line 3");
+
+      expect(
+        buildContentPreview(
+          {
+            content: "This is a very long snippet content string",
+          },
+          15,
+        ),
+      ).toBe("This is a very…");
+    });
+
+    it("returns null when all fields are empty or null", () => {
+      expect(
+        buildContentPreview({
+          content: null,
+          description: "",
+          url: "   ",
+          fileName: undefined,
+        }),
+      ).toBeNull();
+    });
+  });
+
+  describe("extractSearchLabel", () => {
+    it("extracts label from composite command item value", () => {
+      expect(extractSearchLabel("item::cuid123::useDebounce Hook")).toBe(
+        "useDebounce Hook",
+      );
+      expect(extractSearchLabel("collection::col1::React::Patterns")).toBe(
+        "React::Patterns",
+      );
+    });
+
+    it("handles values with fewer or no separators", () => {
+      expect(extractSearchLabel("prefix::My Label")).toBe("My Label");
+      expect(extractSearchLabel("Plain Label")).toBe("Plain Label");
     });
   });
 });

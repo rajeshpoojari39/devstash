@@ -9,14 +9,26 @@ import { Input } from "@/components/ui/input";
 import { DevStashLogo } from "@/components/brand/logo";
 import { CreateItemDialog, CreateItemType } from "@/components/items/create-item-dialog";
 import { CreateCollectionDialog } from "@/components/collections/create-collection-dialog";
+import { CommandPalette } from "@/components/search/command-palette";
+import type { GlobalSearchData } from "@/lib/db/search";
 import { useSidebar } from "./sidebar-context";
 
-export function TopBar() {
+interface TopBarProps {
+  searchData?: GlobalSearchData;
+}
+
+const EMPTY_SEARCH_DATA: GlobalSearchData = {
+  items: [],
+  collections: [],
+};
+
+export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
   const { toggleSidebar, toggleMobileOpen } = useSidebar();
   const pathname = usePathname();
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] =
     React.useState(false);
+  const [isCommandOpen, setIsCommandOpen] = React.useState(false);
 
   // Derive defaultType from current URL if on a specific /items/[type] route
   const defaultType: CreateItemType = React.useMemo(() => {
@@ -85,12 +97,19 @@ export function TopBar() {
           {/* Search Input Container */}
           <div className="flex items-center px-2 sm:px-4 min-w-0 flex-1 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg">
             <div className="relative w-full">
-              <Search className="absolute left-2.5 sm:left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground/70" />
+              <Search className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground/70" />
               <Input
                 type="search"
-                placeholder="Search items..."
-                aria-label="Search items"
-                className="h-8 sm:h-9 w-full rounded-md border border-border/80 bg-muted/30 pl-8 sm:pl-9 pr-8 sm:pr-12 text-xs sm:text-sm placeholder:text-muted-foreground/60 focus-visible:bg-background/80 focus-visible:border-ring focus-visible:ring-1"
+                placeholder="Search items & collections..."
+                aria-label="Search items and collections"
+                onClick={() => setIsCommandOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setIsCommandOpen(true);
+                  }
+                }}
+                className="h-8 sm:h-9 w-full cursor-pointer rounded-md border border-border/80 bg-muted/30 pl-8 sm:pl-9 pr-8 sm:pr-12 text-xs sm:text-sm placeholder:text-muted-foreground/60 hover:bg-muted/50 focus-visible:bg-background/80 focus-visible:border-ring focus-visible:ring-1"
                 readOnly
               />
               <div className="pointer-events-none absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 hidden sm:block">
@@ -138,6 +157,13 @@ export function TopBar() {
       <CreateCollectionDialog
         open={isCreateCollectionOpen}
         onOpenChange={setIsCreateCollectionOpen}
+      />
+
+      {/* Global Command Palette */}
+      <CommandPalette
+        open={isCommandOpen}
+        onOpenChange={setIsCommandOpen}
+        searchData={searchData}
       />
     </>
   );
