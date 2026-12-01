@@ -1,27 +1,16 @@
-# Current Feature: Global Search / Command Palette
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Implement a global command palette triggered via `Cmd+K` (Mac) / `Ctrl+K` (Windows) and clicking the `TopBar` search input (with `⌘K` hint in placeholder)
-- Support client-side fuzzy search across all user items and collections with no server round-trips during search
-- Display grouped search results separated into **Items** (showing item type icon) and **Collections** (showing collection item count)
-- Support full keyboard navigation (arrow keys to move selection, `Enter` to select, `Esc` to close)
-- Navigate to the corresponding item drawer (via `ItemDrawerProvider`) or collection page (`/collections/[id]`) upon selection
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Spec Source**: `context/features/global-search-spec.md`
-- **UI Component**: Use shadcn `cmdk` (`Command`) component (`CommandDialog`, `CommandInput`, `CommandList`, `CommandEmpty`, `CommandGroup`, `CommandItem`)
-- **Search Architecture**: Pre-fetch searchable data on app load and run client-side fuzzy search
-- **Searchable Payload**:
-  - Items: `id`, `title`, `type`, `content` preview
-  - Collections: `id`, `name`, `itemCount`
-- **Data Fetching**: Reuse existing data fetching functions (`src/lib/db/items.ts`, `src/lib/db/collections.ts`) where possible
-- **Existing TopBar**: Check `src/components/dashboard/top-bar.tsx` which already renders a search input with a `⌘K` badge and `aria-label="Search items"`
+<!-- Any extra notes -->
 
 ## History
 
@@ -365,3 +354,10 @@ In Progress
   - Updated `CollectionCard` (`src/components/dashboard/collection-card.tsx`) on `/dashboard` and `/collections` so the 3-dots dropdown exposes **Edit**, **Favorite** (disabled placeholder), and **Delete**, while clicking anywhere else on the card navigates to `/collections/[id]`.
   - Added Zod schema `updateCollectionSchema` (`src/lib/validations/collection.ts`), user-scoped `updateCollection` and `deleteCollection` DB helpers (`src/lib/db/collections.ts`), and Next.js server actions (`src/actions/collections.ts`) with route revalidation.
   - Added Vitest unit tests in `src/lib/validations/collection.test.ts`, `src/lib/db/collections.test.ts`, and `src/actions/collections.test.ts` and verified with `npm test` (185 passing tests), `npm run test:collections`, `npx tsc --noEmit`, `npm run lint`, and `npx next build --webpack`.
+
+- **Global Search / Command Palette (2026-12-01)**
+  - Installed `cmdk` and built shadcn-compatible `Command` UI primitives (`src/components/ui/command.tsx`) integrated with `@base-ui/react/dialog`.
+  - Added user-scoped search data fetching (`getSearchableItems` in `src/lib/db/items.ts`, `getGlobalSearchData` in `src/lib/db/search.ts`) reusing `getAllCollections` (`src/lib/db/collections.ts`) and pre-fetching search data in parallel across authenticated layouts (`src/app/dashboard/layout.tsx`, `src/app/items/layout.tsx`, `src/app/collections/layout.tsx`, `src/app/profile/layout.tsx`).
+  - Built `CommandPalette` (`src/components/search/command-palette.tsx`) with `Cmd+K` / `Ctrl+K` shortcut, grouped **Items** (with type icon and content preview) and **Collections** (with item count), full keyboard navigation, item drawer opening, and collection page navigation, wired to `TopBar` (`src/components/dashboard/top-bar.tsx`).
+  - Implemented `scoreSearchMatch` (`src/lib/search-utils.ts`) along with `buildContentPreview` and `extractSearchLabel` (`src/lib/item-utils.ts`) for accurate client-side fuzzy matching without scattered false positives over content previews.
+  - Added Vitest unit tests in `src/lib/search-utils.test.ts`, `src/lib/db/search.test.ts`, `src/lib/db/items.test.ts`, and `src/lib/item-utils.test.ts` and verified with `npm test` (201 passing tests), `tsc --noEmit`, `npm run lint`, and `next build --webpack`.
