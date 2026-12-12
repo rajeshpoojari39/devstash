@@ -4,7 +4,9 @@ import {
   updateCollection,
   deleteCollection,
   getAllCollections,
+  getAllCollectionsPaginated,
   getCollectionById,
+  getCollectionByIdPaginated,
   getDashboardCollections,
 } from "@/lib/db/collections";
 import { prisma } from "@/lib/prisma";
@@ -21,6 +23,9 @@ vi.mock("@/lib/prisma", () => ({
       findMany: vi.fn(),
       findFirst: vi.fn(),
       count: vi.fn(),
+    },
+    itemCollection: {
+      findMany: vi.fn(),
     },
     item: {
       count: vi.fn(),
@@ -562,5 +567,191 @@ describe("deleteCollection DB helper", () => {
     const result = await deleteCollection("col-other", "user-1");
 
     expect(result).toBe(false);
+  });
+});
+
+describe("getCollectionByIdPaginated", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns null when collection is not found or not owned by user", async () => {
+    vi.mocked(prisma.collection.findFirst).mockResolvedValue(null);
+
+    const result = await getCollectionByIdPaginated("col-missing", "user-1", 1, 21);
+
+    expect(result).toBeNull();
+    expect(prisma.itemCollection.findMany).not.toHaveBeenCalled();
+  });
+
+  it("fetches only the requested page of collection items using skip and take", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.collection.findFirst).mockResolvedValue({
+      id: "col-1",
+      name: "Large Collection",
+      description: "Lots of items",
+      isFavorite: false,
+      userId: "user-1",
+      defaultTypeId: null,
+      createdAt: now,
+      updatedAt: now,
+      defaultType: null,
+      items: [
+        { item: { itemType: { name: "snippet", color: "#3b82f6", icon: "Code" } } },
+      ],
+      _count: { items: 45 },
+    } as never);
+
+    vi.mocked(prisma.itemCollection.findMany).mockResolvedValue([
+      {
+        item: {
+          id: "item-22",
+          title: "Page 2 Item",
+          contentType: "TEXT",
+          content: "hello",
+          description: null,
+          isFavorite: false,
+          isPinned: false,
+          language: null,
+          url: null,
+          fileUrl: null,
+          fileName: null,
+          fileSize: null,
+          createdAt: now,
+          updatedAt: now,
+          itemTypeId: "type-snippet",
+          itemType: {
+            id: "type-snippet",
+            name: "snippet",
+            icon: "Code",
+            color: "#3b82f6",
+          },
+          tags: [{ name: "react" }],
+        },
+      },
+    ] as never);
+
+    const result = await getCollectionByIdPaginated("col-1", "user-1", 2, 21);
+
+    expect(prisma.itemCollection.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          collectionId: "col-1",
+          item: { userId: "user-1" },
+        },
+        skip: 21,
+        take: 21,
+      }),
+    );
+
+    expect(result?.pagination).toEqual({
+      currentPage: 2,
+      pageSize: 21,
+      totalItems: 45,
+      totalPages: 3,
+      skip: 21,
+      take: 21,
+      hasPrevious: true,
+      hasNext: true,
+    });
+    expect(result?.itemCount).toBe(45);
+    expect(result?.items).toHaveLength(1);
+    expect(result?.items[0].tags).toEqual(["react"]);
+  });
+
+  it("skips itemCollection.findMany when collection has 0 items", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.collection.findFirst).mockResolvedValue({
+      id: "col-empty",
+      name: "Empty",
+      description: null,
+      isFavorite: false,
+      userId: "user-1",
+      defaultTypeId: null,
+      createdAt: now,
+      updatedAt: now,
+      defaultType: null,
+      items: [],
+      _count: { items: 0 },
+    } as never);
+
+    const result = await getCollectionByIdPaginated("col-empty", "user-1", 1, 21);
+
+    expect(prisma.itemCollection.findMany).not.toHaveBeenCalled();
+    expect(result?.items).toEqual([]);
+    expect(result?.pagination.totalItems).toBe(0);
+    expect(result?.pagination.totalPages).toBe(1);
+  });
+});
+
+describe("getAllCollectionsPaginated", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns empty paginated result when userId is empty", async () => {
+    const result = await getAllCollectionsPaginated("", 1, 21);
+
+    expect(prisma.collection.count).not.toHaveBeenCalled();
+    expect(prisma.collection.findMany).not.toHaveBeenCalled();
+    expect(result.items).toEqual([]);
+    expect(result.pagination.totalItems).toBe(0);
+  });
+
+  it("fetches only the requested page using skip and take", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.collection.count).mockResolvedValue(45);
+    vi.mocked(prisma.collection.findMany).mockResolvedValue([
+      {
+        id: "col-22",
+        name: "Page 2 Collection",
+        description: null,
+        isFavorite: false,
+        userId: "user-1",
+        defaultTypeId: null,
+        createdAt: now,
+        updatedAt: now,
+        defaultType: null,
+        items: [],
+        _count: { items: 0 },
+      },
+    ] as never);
+
+    const result = await getAllCollectionsPaginated("user-1", 2, 21);
+
+    expect(prisma.collection.count).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
+    });
+    expect(prisma.collection.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1" },
+        orderBy: [{ isFavorite: "desc" }, { updatedAt: "desc" }],
+        skip: 21,
+        take: 21,
+      }),
+    );
+    expect(result.pagination).toEqual({
+      currentPage: 2,
+      pageSize: 21,
+      totalItems: 45,
+      totalPages: 3,
+      skip: 21,
+      take: 21,
+      hasPrevious: true,
+      hasNext: true,
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].id).toBe("col-22");
+  });
+
+  it("skips findMany when count is 0", async () => {
+    vi.mocked(prisma.collection.count).mockResolvedValue(0);
+
+    const result = await getAllCollectionsPaginated("user-1", 1, 21);
+
+    expect(prisma.collection.findMany).not.toHaveBeenCalled();
+    expect(result.items).toEqual([]);
+    expect(result.pagination.totalItems).toBe(0);
+    expect(result.pagination.totalPages).toBe(1);
   });
 });

@@ -1,16 +1,24 @@
-# Current Feature
+# Current Feature: Pagination
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Add pagination to `/items/[type]` and `/collections/[id]` pages
+- Render pagination controls at the bottom with numbered page links and prev/next links
+- Disable (grey out) prev/next links when not available
+- Use constants: `ITEMS_PER_PAGE = 21`, `COLLECTIONS_PER_PAGE = 21`
+- Use dashboard limits: `DASHBOARD_COLLECTIONS_LIMIT = 6`, `DASHBOARD_RECENT_ITEMS_LIMIT = 10`
+- Do not fetch all resources at once — only fetch the amount that a page requires
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec file**: `context/features/pagination-spec.md`
+- **Target pages**: `/items/[type]` and `/collections/[id]` (also verify `/collections` and `/dashboard` use the new constants)
+- **Next.js 16 convention**: `searchParams` and `params` are async Promises in App Router Server Components
+- **Data fetching**: Use server-side `skip` / `take` and total counts in Prisma queries rather than loading all rows into memory
 
 ## History
 

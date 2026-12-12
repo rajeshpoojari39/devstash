@@ -5,11 +5,16 @@ import {
   getAuthenticatedUserId,
   requireAuthenticatedUserId,
 } from "@/lib/auth";
-import { getCollectionById } from "@/lib/db/collections";
+import {
+  getCollectionById,
+  getCollectionByIdPaginated,
+} from "@/lib/db/collections";
+import { ITEMS_PER_PAGE, parsePageParam } from "@/lib/pagination";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ItemCard } from "@/components/dashboard/item-card";
 import { CollectionDetailActions } from "@/components/collections/collection-detail-actions";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +22,9 @@ export const dynamic = "force-dynamic";
 interface CollectionDetailPageProps {
   params: Promise<{
     id: string;
+  }>;
+  searchParams: Promise<{
+    page?: string | string[];
   }>;
 }
 
@@ -48,11 +56,21 @@ export async function generateMetadata({ params }: CollectionDetailPageProps) {
 
 export default async function CollectionDetailPage({
   params,
+  searchParams,
 }: CollectionDetailPageProps) {
-  const { id } = await params;
+  const [{ id }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const requestedPage = parsePageParam(resolvedSearchParams.page);
   const targetUserId = await requireAuthenticatedUserId(`/collections/${id}`);
 
-  const collection = await getCollectionById(id, targetUserId);
+  const collection = await getCollectionByIdPaginated(
+    id,
+    targetUserId,
+    requestedPage,
+    ITEMS_PER_PAGE,
+  );
 
   if (!collection) {
     notFound();
@@ -186,11 +204,19 @@ export default async function CollectionDetailPage({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {collection.items.map((item) => (
-            <ItemCard key={item.id} item={item} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {collection.items.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
+
+          <PaginationControls
+            currentPage={collection.pagination.currentPage}
+            totalPages={collection.pagination.totalPages}
+            basePath={`/collections/${encodeURIComponent(id)}`}
+          />
+        </>
       )}
     </div>
   );

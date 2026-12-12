@@ -9,6 +9,10 @@ import {
   getDashboardPinnedItems,
   getDashboardRecentItems,
 } from "@/lib/db/items";
+import {
+  DASHBOARD_COLLECTIONS_LIMIT,
+  DASHBOARD_RECENT_ITEMS_LIMIT,
+} from "@/lib/pagination";
 import { StatsCards } from "@/components/dashboard/stats-cards";
 import { CollectionsSection } from "@/components/dashboard/collections-section";
 import { PinnedItemsSection } from "@/components/dashboard/pinned-items-section";
@@ -38,10 +42,10 @@ export default async function DashboardPage() {
   }
 
   const [collections, stats, pinnedItems, recentItems] = await Promise.all([
-    getDashboardCollections(targetUserId),
+    getDashboardCollections(targetUserId, DASHBOARD_COLLECTIONS_LIMIT),
     getDashboardStats(targetUserId),
     getDashboardPinnedItems(targetUserId),
-    getDashboardRecentItems(targetUserId, 10),
+    getDashboardRecentItems(targetUserId, DASHBOARD_RECENT_ITEMS_LIMIT),
   ]);
 
   return (

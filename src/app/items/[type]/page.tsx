@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getItemTypeBySlug, getItemsByType } from "@/lib/db/items";
+import { getItemTypeBySlug, getItemsByTypePaginated } from "@/lib/db/items";
+import { ITEMS_PER_PAGE, parsePageParam } from "@/lib/pagination";
 import {
   formatItemTypeTitle,
   getItemTypeDescription,
@@ -13,12 +14,16 @@ import { ImageThumbnailCard } from "@/components/items/image-thumbnail-card";
 import { FileListItem } from "@/components/items/file-list-item";
 import { ItemsListHeader } from "@/components/items/items-list-header";
 import { ItemsEmptyState } from "@/components/items/items-empty-state";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 export const dynamic = "force-dynamic";
 
 interface ItemTypePageProps {
   params: Promise<{
     type: string;
+  }>;
+  searchParams: Promise<{
+    page?: string | string[];
   }>;
 }
 
@@ -39,8 +44,15 @@ export async function generateMetadata({ params }: ItemTypePageProps) {
   };
 }
 
-export default async function ItemTypePage({ params }: ItemTypePageProps) {
-  const { type } = await params;
+export default async function ItemTypePage({
+  params,
+  searchParams,
+}: ItemTypePageProps) {
+  const [{ type }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const requestedPage = parsePageParam(resolvedSearchParams.page);
   const session = await auth();
 
   if (!session?.user) {
@@ -67,14 +79,19 @@ export default async function ItemTypePage({ params }: ItemTypePageProps) {
     notFound();
   }
 
-  const items = await getItemsByType(itemType.id, targetUserId);
+  const { items, pagination } = await getItemsByTypePaginated(
+    itemType.id,
+    targetUserId,
+    requestedPage,
+    ITEMS_PER_PAGE,
+  );
   const isImageCategory = isImageItemType(itemType.name);
   const isFileCategory = isFileItemType(itemType.name);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {/* Header section with breadcrumbs, icon, title, count & description */}
-      <ItemsListHeader itemType={itemType} count={items.length} />
+      <ItemsListHeader itemType={itemType} count={pagination.totalItems} />
 
       {/* Items Section */}
       {items.length === 0 ? (
@@ -111,6 +128,13 @@ export default async function ItemTypePage({ params }: ItemTypePageProps) {
           ))}
         </div>
       )}
+
+      {/* Pagination Controls */}
+      <PaginationControls
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        basePath={`/items/${encodeURIComponent(type)}`}
+      />
     </div>
   );
 }

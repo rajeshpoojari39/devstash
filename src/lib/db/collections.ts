@@ -1,6 +1,14 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { DashboardItem } from "@/lib/db/items";
+import {
+  COLLECTIONS_PER_PAGE,
+  DASHBOARD_COLLECTIONS_LIMIT,
+  ITEMS_PER_PAGE,
+  PaginatedResult,
+  PaginationInfo,
+  getPaginationInfo,
+} from "@/lib/pagination";
 
 export type CollectionAccentColor =
   | "blue"
@@ -25,6 +33,10 @@ export interface DashboardCollection {
 
 export interface CollectionDetail extends DashboardCollection {
   items: DashboardItem[];
+}
+
+export interface PaginatedCollectionDetail extends CollectionDetail {
+  pagination: PaginationInfo;
 }
 
 export interface DashboardStats {
@@ -169,7 +181,7 @@ export const getDefaultUserId = cache(async (): Promise<string | null> => {
  */
 export async function getDashboardCollections(
   userId?: string,
-  limit: number = 6,
+  limit: number = DASHBOARD_COLLECTIONS_LIMIT,
 ): Promise<DashboardCollection[]> {
   const targetUserId = userId || (await getDefaultUserId());
 
@@ -180,7 +192,7 @@ export async function getDashboardCollections(
   const safeLimit =
     typeof limit === "number" && Number.isFinite(limit) && limit > 0
       ? Math.min(Math.floor(limit), 50)
-      : 6;
+      : DASHBOARD_COLLECTIONS_LIMIT;
 
   const collections = await prisma.collection.findMany({
     where: {
@@ -216,6 +228,47 @@ export async function getAllCollections(
   });
 
   return collections.map(mapCollectionSummary);
+}
+
+/**
+ * Fetches a single page of collections belonging to the specified user.
+ * Counts total collections first so only the requested page is fetched.
+ */
+export async function getAllCollectionsPaginated(
+  userId: string,
+  page: number = 1,
+  pageSize: number = COLLECTIONS_PER_PAGE,
+): Promise<PaginatedResult<DashboardCollection>> {
+  if (!userId) {
+    return {
+      items: [],
+      pagination: getPaginationInfo(0, 1, pageSize),
+    };
+  }
+
+  const where = { userId };
+  const totalItems = await prisma.collection.count({ where });
+  const pagination = getPaginationInfo(totalItems, page, pageSize);
+
+  if (totalItems === 0) {
+    return {
+      items: [],
+      pagination,
+    };
+  }
+
+  const collections = await prisma.collection.findMany({
+    where,
+    orderBy: [{ isFavorite: "desc" }, { updatedAt: "desc" }],
+    skip: pagination.skip,
+    take: pagination.take,
+    include: COLLECTION_SUMMARY_INCLUDE,
+  });
+
+  return {
+    items: collections.map(mapCollectionSummary),
+    pagination,
+  };
 }
 
 /**
@@ -316,6 +369,112 @@ export const getCollectionById = cache(
       createdAt: collection.createdAt,
       updatedAt: collection.updatedAt,
       items,
+    };
+  },
+);
+
+/**
+ * Fetches a single collection's metadata and a single page of its items scoped to the user.
+ * Counts total items via `_count` first so only the requested page of items is fetched.
+ * Returns null if the collection does not exist or belongs to another user.
+ */
+export const getCollectionByIdPaginated = cache(
+  async (
+    collectionId: string,
+    userId: string,
+    page: number = 1,
+    pageSize: number = ITEMS_PER_PAGE,
+  ): Promise<PaginatedCollectionDetail | null> => {
+    if (!collectionId || !userId) {
+      return null;
+    }
+
+    const collection = await prisma.collection.findFirst({
+      where: {
+        id: collectionId,
+        userId,
+      },
+      include: COLLECTION_SUMMARY_INCLUDE,
+    });
+
+    if (!collection) {
+      return null;
+    }
+
+    const { accentColor, typeIcons } =
+      computeCollectionPresentation(collection);
+    const totalItems = collection._count.items;
+    const pagination = getPaginationInfo(totalItems, page, pageSize);
+
+    const itemRelations =
+      totalItems === 0
+        ? []
+        : await prisma.itemCollection.findMany({
+            where: {
+              collectionId: collection.id,
+              item: {
+                userId,
+              },
+            },
+            orderBy: [
+              { item: { isPinned: "desc" } },
+              { item: { createdAt: "desc" } },
+            ],
+            skip: pagination.skip,
+            take: pagination.take,
+            include: {
+              item: {
+                include: {
+                  itemType: {
+                    select: {
+                      id: true,
+                      name: true,
+                      icon: true,
+                      color: true,
+                    },
+                  },
+                  tags: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          });
+
+    const items: DashboardItem[] = itemRelations.map(({ item }) => ({
+      id: item.id,
+      title: item.title,
+      contentType: item.contentType,
+      content: item.content,
+      description: item.description,
+      isFavorite: item.isFavorite,
+      isPinned: item.isPinned,
+      language: item.language,
+      url: item.url,
+      fileUrl: item.fileUrl,
+      fileName: item.fileName,
+      fileSize: item.fileSize,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      itemTypeId: item.itemTypeId,
+      itemType: item.itemType,
+      tags: item.tags.map((tag) => tag.name),
+    }));
+
+    return {
+      id: collection.id,
+      name: collection.name,
+      description: collection.description,
+      isFavorite: collection.isFavorite,
+      itemCount: totalItems,
+      accentColor,
+      typeIcons,
+      createdAt: collection.createdAt,
+      updatedAt: collection.updatedAt,
+      items,
+      pagination,
     };
   },
 );

@@ -8,6 +8,12 @@ import {
   getItemTypeDescription,
   buildContentPreview,
 } from "@/lib/item-utils";
+import {
+  DASHBOARD_RECENT_ITEMS_LIMIT,
+  ITEMS_PER_PAGE,
+  PaginatedResult,
+  getPaginationInfo,
+} from "@/lib/pagination";
 
 export type { ItemTypeInfo };
 export { normalizeItemTypeSlug, formatItemTypeTitle, getItemTypeDescription };
@@ -209,7 +215,7 @@ export async function getDashboardPinnedItems(
  */
 export async function getDashboardRecentItems(
   userId?: string,
-  limit: number = 10,
+  limit: number = DASHBOARD_RECENT_ITEMS_LIMIT,
 ): Promise<DashboardItem[]> {
   const targetUserId = userId || (await getDefaultUserId());
 
@@ -220,7 +226,7 @@ export async function getDashboardRecentItems(
   const safeLimit =
     typeof limit === "number" && Number.isFinite(limit) && limit > 0
       ? Math.min(Math.floor(limit), 100)
-      : 10;
+      : DASHBOARD_RECENT_ITEMS_LIMIT;
 
   const items = await prisma.item.findMany({
     where: {
@@ -539,6 +545,88 @@ export async function getItemsByType(
     itemType: item.itemType,
     tags: item.tags.map((tag) => tag.name),
   }));
+}
+
+/**
+ * Fetches a single page of items belonging to a specific item type for a user,
+ * ordered newest first. Counts total items first so only the requested page is fetched.
+ */
+export async function getItemsByTypePaginated(
+  itemTypeId: string,
+  userId: string | null | undefined,
+  page: number = 1,
+  pageSize: number = ITEMS_PER_PAGE,
+): Promise<PaginatedResult<DashboardItem>> {
+  const targetUserId = userId || (await getDefaultUserId());
+
+  if (!targetUserId) {
+    return {
+      items: [],
+      pagination: getPaginationInfo(0, 1, pageSize),
+    };
+  }
+
+  const where = {
+    userId: targetUserId,
+    itemTypeId,
+  };
+
+  const totalItems = await prisma.item.count({ where });
+  const pagination = getPaginationInfo(totalItems, page, pageSize);
+
+  if (totalItems === 0) {
+    return {
+      items: [],
+      pagination,
+    };
+  }
+
+  const items = await prisma.item.findMany({
+    where,
+    orderBy: {
+      createdAt: "desc",
+    },
+    skip: pagination.skip,
+    take: pagination.take,
+    include: {
+      itemType: {
+        select: {
+          id: true,
+          name: true,
+          icon: true,
+          color: true,
+        },
+      },
+      tags: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  });
+
+  return {
+    items: items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      contentType: item.contentType,
+      content: item.content,
+      description: item.description,
+      isFavorite: item.isFavorite,
+      isPinned: item.isPinned,
+      language: item.language,
+      url: item.url,
+      fileUrl: item.fileUrl,
+      fileName: item.fileName,
+      fileSize: item.fileSize,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      itemTypeId: item.itemTypeId,
+      itemType: item.itemType,
+      tags: item.tags.map((tag) => tag.name),
+    })),
+    pagination,
+  };
 }
 
 /**

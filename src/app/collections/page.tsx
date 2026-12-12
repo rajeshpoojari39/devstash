@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Folder } from "lucide-react";
 import { requireAuthenticatedUserId } from "@/lib/auth";
-import { getAllCollections } from "@/lib/db/collections";
+import { getAllCollectionsPaginated } from "@/lib/db/collections";
+import { COLLECTIONS_PER_PAGE, parsePageParam } from "@/lib/pagination";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { CollectionCard } from "@/components/dashboard/collection-card";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +16,25 @@ export const metadata = {
   description: "Browse and organize your developer resource collections.",
 };
 
-export default async function CollectionsPage() {
-  const targetUserId = await requireAuthenticatedUserId("/collections");
-  const collections = await getAllCollections(targetUserId);
+interface CollectionsPageProps {
+  searchParams: Promise<{
+    page?: string | string[];
+  }>;
+}
+
+export default async function CollectionsPage({
+  searchParams,
+}: CollectionsPageProps) {
+  const [targetUserId, resolvedSearchParams] = await Promise.all([
+    requireAuthenticatedUserId("/collections"),
+    searchParams,
+  ]);
+  const requestedPage = parsePageParam(resolvedSearchParams.page);
+  const { items: collections, pagination } = await getAllCollectionsPaginated(
+    targetUserId,
+    requestedPage,
+    COLLECTIONS_PER_PAGE,
+  );
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
@@ -51,8 +69,8 @@ export default async function CollectionsPage() {
                   variant="outline"
                   className="h-5 px-2 text-xs font-mono text-muted-foreground border-border/80"
                 >
-                  {collections.length}{" "}
-                  {collections.length === 1 ? "collection" : "collections"}
+                  {pagination.totalItems}{" "}
+                  {pagination.totalItems === 1 ? "collection" : "collections"}
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground mt-1">
@@ -94,16 +112,24 @@ export default async function CollectionsPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {collections.map((collection) => (
-            <CollectionCard
-              key={collection.id}
-              collection={collection}
-              accentColor={collection.accentColor}
-              typeIcons={collection.typeIcons}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {collections.map((collection) => (
+              <CollectionCard
+                key={collection.id}
+                collection={collection}
+                accentColor={collection.accentColor}
+                typeIcons={collection.typeIcons}
+              />
+            ))}
+          </div>
+
+          <PaginationControls
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            basePath="/collections"
+          />
+        </>
       )}
     </div>
   );

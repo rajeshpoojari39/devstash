@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createItem, updateItem, getSearchableItems } from "@/lib/db/items";
+import {
+  createItem,
+  updateItem,
+  getSearchableItems,
+  getItemsByTypePaginated,
+} from "@/lib/db/items";
 import { prisma } from "@/lib/prisma";
 
 vi.mock("@/lib/prisma", () => ({
@@ -19,6 +24,7 @@ vi.mock("@/lib/prisma", () => ({
     item: {
       findFirst: vi.fn(),
       findMany: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -319,5 +325,72 @@ describe("items DB collection assignment", () => {
     const results = await getSearchableItems("");
     expect(results).toEqual([]);
     expect(prisma.item.findMany).not.toHaveBeenCalled();
+  });
+
+  it("getItemsByTypePaginated fetches only the requested page using skip and take", async () => {
+    vi.mocked(prisma.item.count).mockResolvedValue(45);
+    vi.mocked(prisma.item.findMany).mockResolvedValue([
+      {
+        id: "item-22",
+        title: "Paged Snippet",
+        contentType: "TEXT",
+        content: "const x = 1;",
+        description: "Page 2 item",
+        isFavorite: false,
+        isPinned: false,
+        language: "typescript",
+        url: null,
+        fileUrl: null,
+        fileName: null,
+        fileSize: null,
+        createdAt: now,
+        updatedAt: now,
+        itemTypeId: "type-snippet",
+        itemType: {
+          id: "type-snippet",
+          name: "snippet",
+          icon: "Code",
+          color: "#3b82f6",
+        },
+        tags: [{ name: "ts" }],
+      },
+    ] as never);
+
+    const result = await getItemsByTypePaginated("type-snippet", "user-1", 2, 21);
+
+    expect(prisma.item.count).toHaveBeenCalledWith({
+      where: { userId: "user-1", itemTypeId: "type-snippet" },
+    });
+    expect(prisma.item.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1", itemTypeId: "type-snippet" },
+        orderBy: { createdAt: "desc" },
+        skip: 21,
+        take: 21,
+      }),
+    );
+    expect(result.pagination).toEqual({
+      currentPage: 2,
+      pageSize: 21,
+      totalItems: 45,
+      totalPages: 3,
+      skip: 21,
+      take: 21,
+      hasPrevious: true,
+      hasNext: true,
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].tags).toEqual(["ts"]);
+  });
+
+  it("getItemsByTypePaginated skips findMany when count is 0", async () => {
+    vi.mocked(prisma.item.count).mockResolvedValue(0);
+
+    const result = await getItemsByTypePaginated("type-snippet", "user-1", 1, 21);
+
+    expect(prisma.item.findMany).not.toHaveBeenCalled();
+    expect(result.items).toEqual([]);
+    expect(result.pagination.totalItems).toBe(0);
+    expect(result.pagination.totalPages).toBe(1);
   });
 });
