@@ -368,3 +368,10 @@ Not Started
   - Built reusable Server Component `PaginationControls` (`src/components/ui/pagination-controls.tsx`) with numbered page links, ellipsis markers, active page indicator (`aria-current="page"`), and greyed-out disabled `Previous`/`Next` controls (`aria-disabled="true"`).
   - Wired pagination into `/items/[type]`, `/collections`, and `/collections/[id]` (using Next.js 16 async `params`/`searchParams`) and updated `/dashboard` to pass `DASHBOARD_COLLECTIONS_LIMIT` and `DASHBOARD_RECENT_ITEMS_LIMIT`.
   - Added Vitest unit tests in `src/lib/pagination.test.ts`, `src/lib/db/items.test.ts`, and `src/lib/db/collections.test.ts` and verified with `npm test` (219 passing tests), `npm run lint`, and `npm run build`.
+
+- **Settings Page (2026-12-12)**
+  - Created protected `/settings` route (`src/app/settings/page.tsx`) with persistent dashboard navigation shell layout (`src/app/settings/layout.tsx`) and `AccountActionsCard` Server Component (`src/components/settings/account-actions-card.tsx`).
+  - Added `/settings` route protection in `src/proxy.ts` and enforced server-side auth redirects via `requireAuthenticatedUserId("/settings")` in both layout and page.
+  - Moved Account Actions (Password / `ChangePasswordDialog` or GitHub Managed badge, and Delete Account / `DeleteAccountDialog`) from `src/components/profile/profile-card.tsx` to `/settings`, retaining identity details, usage stats, Sign Out, and an Account Settings link on `/profile` with updated metadata/subtitle.
+  - Added **Settings** link to the user icon dropdown in both expanded and collapsed sidebar modes and updated the collapsed gear icon link from `/profile` to `/settings` (`src/components/dashboard/sidebar-content.tsx`).
+  - Verified with `npm test` (219 passing tests), `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
