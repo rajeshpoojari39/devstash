@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { signOut } from "next-auth/react";
 import {
   LogOut,
@@ -8,23 +9,14 @@ import {
   User as UserIcon,
   ShieldCheck,
   Calendar,
-  Key,
+  Settings,
   Shield,
-  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { ProfileStatsSection } from "@/components/profile/profile-stats";
-import { ChangePasswordDialog } from "@/components/profile/change-password-dialog";
-import { DeleteAccountDialog } from "@/components/profile/delete-account-dialog";
 import type { UserProfileInfo, ProfileStats } from "@/lib/db/profile";
 
 interface ProfileCardProps {
@@ -64,7 +56,7 @@ export function ProfileCard({ user, stats }: ProfileCardProps) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Column: Account Details & Security */}
+      {/* Left Column: Account Details */}
       <div className="lg:col-span-5 space-y-6">
         {/* User Identity Card */}
         <Card className="border-border/70 bg-card/80 shadow-sm">
@@ -160,64 +152,15 @@ export function ProfileCard({ user, stats }: ProfileCardProps) {
                 </Badge>
               </div>
             </div>
-          </CardContent>
-        </Card>
+            <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-2">
+              <Link
+                href="/settings"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                <span>Account Settings</span>
+              </Link>
 
-        {/* Security & Danger Zone Card */}
-        <Card className="border-border/70 bg-card/80 shadow-sm">
-          <CardHeader className="p-5 pb-3 border-b border-border/50">
-            <CardTitle className="text-base font-semibold">
-              Security & Preferences
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Manage authentication credentials and account actions
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="p-5 space-y-4">
-            {/* Password Section */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-border/60 bg-muted/15">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Key className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <span>Password</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {user.hasPassword
-                    ? "Update your login password regularly."
-                    : "Password is managed by GitHub OAuth."}
-                </p>
-              </div>
-
-              {user.hasPassword ? (
-                <ChangePasswordDialog />
-              ) : (
-                <Badge
-                  variant="secondary"
-                  className="text-xs text-muted-foreground font-normal shrink-0"
-                >
-                  GitHub Managed
-                </Badge>
-              )}
-            </div>
-
-            {/* Danger Zone */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-destructive/30 bg-destructive/5">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-2 text-sm font-medium text-destructive">
-                  <Trash2 className="h-4 w-4 shrink-0" />
-                  <span>Delete Account</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Permanently delete account and all items.
-                </p>
-              </div>
-
-              <DeleteAccountDialog userEmail={user.email} />
-            </div>
-
-            {/* Sign Out Action */}
-            <div className="pt-2 border-t border-border/50 flex justify-end">
               <Button
                 variant="outline"
                 size="sm"

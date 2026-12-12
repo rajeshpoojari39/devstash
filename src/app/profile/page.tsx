@@ -7,7 +7,7 @@ import { ProfileCard } from "@/components/profile/profile-card";
 
 export const metadata: Metadata = {
   title: "Profile - DevStash",
-  description: "User account profile, usage statistics, and settings",
+  description: "User account profile and usage statistics",
 };
 
 export const dynamic = "force-dynamic";
@@ -47,8 +47,7 @@ export default async function ProfilePage() {
           User Profile
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your personal details, developer statistics, and security
-          settings
+          View your personal details and developer usage statistics
         </p>
       </div>
 

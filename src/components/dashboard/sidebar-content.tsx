@@ -507,6 +507,18 @@ export function SidebarContent({
                     </Link>
                   }
                 />
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      href="/settings"
+                      onClick={onNavigate}
+                      className="flex items-center gap-2 w-full cursor-pointer"
+                    >
+                      <Settings className="h-4 w-4 text-muted-foreground" />
+                      <span>Settings</span>
+                    </Link>
+                  }
+                />
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
@@ -523,7 +535,7 @@ export function SidebarContent({
               <TooltipTrigger
                 render={
                   <Link
-                    href="/profile"
+                    href="/settings"
                     onClick={onNavigate}
                     className="flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer"
                     aria-label="User settings"
@@ -594,6 +606,18 @@ export function SidebarContent({
                   >
                     <UserIcon className="h-4 w-4 text-muted-foreground" />
                     <span>Profile</span>
+                  </Link>
+                }
+              />
+              <DropdownMenuItem
+                render={
+                  <Link
+                    href="/settings"
+                    onClick={onNavigate}
+                    className="flex items-center gap-2 w-full cursor-pointer"
+                  >
+                    <Settings className="h-4 w-4 text-muted-foreground" />
+                    <span>Settings</span>
                   </Link>
                 }
               />
