@@ -1,24 +1,16 @@
-# Current Feature: Pagination
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Add pagination to `/items/[type]` and `/collections/[id]` pages
-- Render pagination controls at the bottom with numbered page links and prev/next links
-- Disable (grey out) prev/next links when not available
-- Use constants: `ITEMS_PER_PAGE = 21`, `COLLECTIONS_PER_PAGE = 21`
-- Use dashboard limits: `DASHBOARD_COLLECTIONS_LIMIT = 6`, `DASHBOARD_RECENT_ITEMS_LIMIT = 10`
-- Do not fetch all resources at once — only fetch the amount that a page requires
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Spec file**: `context/features/pagination-spec.md`
-- **Target pages**: `/items/[type]` and `/collections/[id]` (also verify `/collections` and `/dashboard` use the new constants)
-- **Next.js 16 convention**: `searchParams` and `params` are async Promises in App Router Server Components
-- **Data fetching**: Use server-side `skip` / `take` and total counts in Prisma queries rather than loading all rows into memory
+<!-- Any extra notes -->
 
 ## History
 
@@ -369,3 +361,10 @@ In Progress
   - Built `CommandPalette` (`src/components/search/command-palette.tsx`) with `Cmd+K` / `Ctrl+K` shortcut, grouped **Items** (with type icon and content preview) and **Collections** (with item count), full keyboard navigation, item drawer opening, and collection page navigation, wired to `TopBar` (`src/components/dashboard/top-bar.tsx`).
   - Implemented `scoreSearchMatch` (`src/lib/search-utils.ts`) along with `buildContentPreview` and `extractSearchLabel` (`src/lib/item-utils.ts`) for accurate client-side fuzzy matching without scattered false positives over content previews.
   - Added Vitest unit tests in `src/lib/search-utils.test.ts`, `src/lib/db/search.test.ts`, `src/lib/db/items.test.ts`, and `src/lib/item-utils.test.ts` and verified with `npm test` (201 passing tests), `tsc --noEmit`, `npm run lint`, and `next build --webpack`.
+
+- **Pagination (2026-12-12)**
+  - Created `src/lib/pagination.ts` exporting constants (`ITEMS_PER_PAGE = 21`, `COLLECTIONS_PER_PAGE = 21`, `DASHBOARD_COLLECTIONS_LIMIT = 6`, `DASHBOARD_RECENT_ITEMS_LIMIT = 10`) and pure helpers (`parsePageParam`, `getPaginationInfo`, `buildPageHref`, `getVisiblePageNumbers`).
+  - Added count-first, clamped `skip`/`take` paginated database helpers: `getItemsByTypePaginated` (`src/lib/db/items.ts`), `getCollectionByIdPaginated`, and `getAllCollectionsPaginated` (`src/lib/db/collections.ts`), and defaulted dashboard queries to the new limit constants.
+  - Built reusable Server Component `PaginationControls` (`src/components/ui/pagination-controls.tsx`) with numbered page links, ellipsis markers, active page indicator (`aria-current="page"`), and greyed-out disabled `Previous`/`Next` controls (`aria-disabled="true"`).
+  - Wired pagination into `/items/[type]`, `/collections`, and `/collections/[id]` (using Next.js 16 async `params`/`searchParams`) and updated `/dashboard` to pass `DASHBOARD_COLLECTIONS_LIMIT` and `DASHBOARD_RECENT_ITEMS_LIMIT`.
+  - Added Vitest unit tests in `src/lib/pagination.test.ts`, `src/lib/db/items.test.ts`, and `src/lib/db/collections.test.ts` and verified with `npm test` (219 passing tests), `npm run lint`, and `npm run build`.
