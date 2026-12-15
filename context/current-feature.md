@@ -1,25 +1,16 @@
-# Current Feature: Favorite Toggle (Drawer, Collection Page & Cards)
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Add/verify interactive favorite (star) toggle button in the item drawer (`src/components/items/item-drawer.tsx`) with immediate UI feedback and persistence.
-- Implement server action and database helper to toggle `isFavorite` on collections (`src/actions/collections.ts`, `src/lib/db/collections.ts`), plus any dedicated item favorite toggle helper if needed (`src/actions/items.ts`, `src/lib/db/items.ts`).
-- Enable the interactive favorite button on the collection detail page (`src/components/collections/collection-detail-actions.tsx` and `src/app/collections/[id]/page.tsx`) replacing the disabled placeholder.
-- Add interactive favorite toggle buttons to item and collection cards (`src/components/dashboard/item-card.tsx`, `src/components/dashboard/collection-card.tsx`, and item view cards such as `src/components/items/image-thumbnail-card.tsx` / `src/components/items/file-list-item.tsx`) with `stopPropagation` so toggling does not trigger card navigation/drawer open.
-- Refresh/revalidate affected routes (`/dashboard`, `/items`, `/items/[type]`, `/collections`, `/collections/[id]`) so sidebar favorites, stats cards, and lists stay in sync.
-- Add Vitest unit tests for server actions and database helpers (`src/actions/collections.test.ts`, `src/actions/items.test.ts`, `src/lib/db/collections.test.ts`).
+<!-- Goals & requirements -->
 
 ## Notes
 
-- `ItemDrawer` (`src/components/items/item-drawer.tsx`) already has a star button wired to `updateItem`; verify its behavior and sync with cards/drawer state.
-- `CollectionDetailActions` (`src/components/collections/collection-detail-actions.tsx`) currently has a disabled placeholder Favorite button (`aria-disabled="true"`).
-- `CollectionCard` (`src/components/dashboard/collection-card.tsx`) wraps the card in a `<Link>` to `/collections/[id]` and isolates interactive controls via `stopPropagation` / outside-link positioning.
-- `ItemCard` (`src/components/dashboard/item-card.tsx`) opens `ItemDrawer` on click; card-level favorite toggle must call `e.stopPropagation()` and `e.preventDefault()`.
-- Adhere to Next.js 16, React 19, Tailwind CSS v4, and DevStash coding standards (server-side auth + ownership checks, Zod validation, `npm test`, `npm run lint`, `npm run build`).
+<!-- Any extra notes -->
 
 ## History
 
@@ -391,3 +382,9 @@ In Progress
   - Built `EditorPreferencesProvider` and `useEditorPreferences` (`src/components/settings/editor-preferences-context.tsx`) with optimistic updates, rollback on error, and Sonner toast feedback, wired into all authenticated layouts (`dashboard`, `items`, `collections`, `profile`, `settings`).
   - Built `EditorPreferencesCard` (`src/components/settings/editor-preferences-card.tsx`) on `/settings` with auto-saving Font Size, Tab Size, Theme (`vs-dark`, `monokai`, `github-dark`), Word Wrap, and Minimap controls, and updated `CodeEditor` (`src/components/ui/code-editor.tsx`) to apply user preferences and custom Monaco themes.
   - Verified with `npm test` (233 passing tests), `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
+
+- **Favorite Toggle (Drawer, Collection Page & Cards) (2026-12-15)**
+  - Added `toggleCollectionFavorite` DB helper (`src/lib/db/collections.ts`) and authenticated server action (`src/actions/collections.ts`) with ownership checks and route revalidation, and updated `toggleItemFavorite` (`src/actions/items.ts`) to also revalidate `/collections`.
+  - Replaced the disabled favorite placeholder in `CollectionDetailActions` (`src/components/collections/collection-detail-actions.tsx`) on `/collections/[id]` with an interactive favorite toggle using `React.useOptimistic` and `React.useTransition`.
+  - Added one-click favorite star toggle buttons (and enabled the Favorite dropdown action on `CollectionCard`) with `stopPropagation`/`preventDefault` across `CollectionCard` (`src/components/dashboard/collection-card.tsx`), `ItemCard` (`src/components/dashboard/item-card.tsx`), `ImageThumbnailCard` (`src/components/items/image-thumbnail-card.tsx`), and `FileListItem` (`src/components/items/file-list-item.tsx`), and added `aria-pressed` to `ItemDrawer` (`src/components/items/item-drawer.tsx`).
+  - Added Vitest unit tests in `src/actions/collections.test.ts` and `src/lib/db/collections.test.ts` and verified with `npm test` (242 passing tests), `npm run lint`, `tsc --noEmit`, and `npm run build`.
