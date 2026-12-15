@@ -1,27 +1,16 @@
-# Current Feature: Favorites Page & Client-Side Sorting
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Create the `/favorites` route (`src/app/favorites/page.tsx` and `src/app/favorites/layout.tsx`, plus `loading.tsx` if appropriate) matching the existing authenticated dashboard shell pattern.
-- Fetch and display the user's favorited items (and favorited collections if applicable) from the database via `src/lib/db/` in a React Server Component.
-- Add client-side sorting controls on the `/favorites` page to sort by:
-  - **Name** (title/name)
-  - **Date** (created/updated timestamp)
-  - **Item Type** (item type name/category)
-- Support clear empty states when the user has no favorited items.
-- Verify any sidebar/navigation links to `/favorites` and ensure interactive item actions (copy, view, unfavorite, etc.) work as expected.
-- Verify unit tests (`npm test`), ESLint (`npm run lint`), and Next.js production build (`npm run build`) pass.
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Source**: Inline description — *"add /favorites page and add client-side sorting to favorites page. We should be able sort by name, date and item type."*
-- **Architecture**: Follow the RSC-first pattern used in `src/app/collections/` and `src/app/items/[type]/`: fetch data on the server and pass typed props to a `"use client"` component for interactive sorting.
-- **Database**: Check existing query helpers in `src/lib/db/items.ts` and `src/lib/db/collections.ts` to reuse or extend typed favorite queries.
-- **Tech Stack**: Next.js 16 (App Router), React 19, TypeScript 5 (strict, no `any`), Tailwind CSS v4, ShadCN UI (`@base-ui/react`).
+<!-- Any extra notes -->
 
 ## History
 
@@ -399,3 +388,10 @@ In Progress
   - Replaced the disabled favorite placeholder in `CollectionDetailActions` (`src/components/collections/collection-detail-actions.tsx`) on `/collections/[id]` with an interactive favorite toggle using `React.useOptimistic` and `React.useTransition`.
   - Added one-click favorite star toggle buttons (and enabled the Favorite dropdown action on `CollectionCard`) with `stopPropagation`/`preventDefault` across `CollectionCard` (`src/components/dashboard/collection-card.tsx`), `ItemCard` (`src/components/dashboard/item-card.tsx`), `ImageThumbnailCard` (`src/components/items/image-thumbnail-card.tsx`), and `FileListItem` (`src/components/items/file-list-item.tsx`), and added `aria-pressed` to `ItemDrawer` (`src/components/items/item-drawer.tsx`).
   - Added Vitest unit tests in `src/actions/collections.test.ts` and `src/lib/db/collections.test.ts` and verified with `npm test` (242 passing tests), `npm run lint`, `tsc --noEmit`, and `npm run build`.
+
+- **Favorites Page & Client-Side Sorting (2026-12-15)**
+  - Created protected `/favorites` route (`src/app/favorites/page.tsx`, `src/app/favorites/layout.tsx`, `src/app/favorites/loading.tsx`) fetching favorited items (`getFavoriteItems` in `src/lib/db/items.ts`) and favorited collections (`getFavoriteCollections` in `src/lib/db/collections.ts`) concurrently in a React Server Component.
+  - Built pure client-side sorting utilities (`sortFavoriteItems`, `sortFavoriteCollections`, `getDefaultSortDirection`, `getDefaultCollectionSortDirection`) in `src/lib/favorites-sort.ts` supporting sorting by **Date**, **Name**, and **Item Type** (for items) or **Items** count (for collections), plus direction toggling.
+  - Built `FavoritesList` (`src/components/favorites/favorites-list.tsx`) rendering separate sortable **Collections** and **Items** sections with `CollectionCard` and `ItemCard` components and empty state handling.
+  - Added a **Favorites** navigation link in both collapsed and expanded sidebar modes (`src/components/dashboard/sidebar-content.tsx`).
+  - Added Vitest unit tests in `src/lib/favorites-sort.test.ts`, `src/lib/db/items.test.ts`, and `src/lib/db/collections.test.ts`, and verified with `npm test` (255 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
