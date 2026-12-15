@@ -22,7 +22,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
-import { deleteItem as deleteItemAction } from "@/actions/items";
+import {
+  deleteItem as deleteItemAction,
+  toggleItemFavorite,
+} from "@/actions/items";
 import { DashboardItem } from "@/lib/db/items";
 import { useItemDrawer } from "@/components/items/item-drawer-context";
 import { formatFileSize, getFileIconInfo } from "@/lib/item-utils";
@@ -46,6 +49,35 @@ export function FileListItem({ item }: FileListItemProps) {
   const [copied, setCopied] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
+    item.isFavorite,
+    (_current: boolean, next: boolean) => next,
+  );
+  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
+
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isTogglingFavorite) return;
+    const nextState = !isFavorite;
+    startFavoriteTransition(async () => {
+      setOptimisticFavorite(nextState);
+      try {
+        const result = await toggleItemFavorite(item.id, nextState);
+        if (result.success) {
+          toast.success(
+            nextState ? "Added to favorites" : "Removed from favorites",
+          );
+          router.refresh();
+        } else {
+          toast.error(result.error || "Failed to update favorite status");
+        }
+      } catch (err) {
+        console.error("Failed to toggle file favorite:", err);
+        toast.error("Failed to update favorite status");
+      }
+    });
+  };
 
   const itemType = item.itemType || {
     name: "file",
@@ -134,10 +166,6 @@ export function FileListItem({ item }: FileListItemProps) {
               {item.isPinned && (
                 <Pin className="h-3.5 w-3.5 text-muted-foreground rotate-45 shrink-0" />
               )}
-
-              {item.isFavorite && (
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 shrink-0" />
-              )}
             </div>
 
             {/* Secondary info: filename if different, or category */}
@@ -172,11 +200,36 @@ export function FileListItem({ item }: FileListItemProps) {
             </div>
           </div>
 
-          {/* Mobile Right Quick Action: Download button & dropdown on mobile header */}
+          {/* Mobile Right Quick Action: Favorite, Download button & dropdown on mobile header */}
           <div
             className="flex sm:hidden items-center gap-1 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={isTogglingFavorite}
+              onClick={handleToggleFavorite}
+              aria-pressed={isFavorite}
+              aria-label={
+                isFavorite ? "Remove from favorites" : "Add to favorites"
+              }
+              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              className={cn(
+                "h-8 w-8 rounded-lg cursor-pointer transition-opacity",
+                isFavorite
+                  ? "text-amber-400 hover:text-amber-300 opacity-100"
+                  : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
+              )}
+            >
+              <Star
+                className={cn(
+                  "h-4 w-4",
+                  isFavorite && "fill-amber-400 text-amber-400",
+                )}
+              />
+            </Button>
             {downloadUrl ? (
               <a
                 href={downloadUrl}
@@ -271,11 +324,36 @@ export function FileListItem({ item }: FileListItemProps) {
             {formatDate(item.createdAt)}
           </div>
 
-          {/* Actions: Download Button & Dropdown */}
+          {/* Actions: Favorite, Download Button & Dropdown */}
           <div
-            className="flex items-center justify-end gap-1.5 shrink-0 w-20"
+            className="flex items-center justify-end gap-1.5 shrink-0 w-28"
             onClick={(e) => e.stopPropagation()}
           >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={isTogglingFavorite}
+              onClick={handleToggleFavorite}
+              aria-pressed={isFavorite}
+              aria-label={
+                isFavorite ? "Remove from favorites" : "Add to favorites"
+              }
+              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              className={cn(
+                "h-8 w-8 rounded-lg cursor-pointer transition-opacity",
+                isFavorite
+                  ? "text-amber-400 hover:text-amber-300 opacity-100"
+                  : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
+              )}
+            >
+              <Star
+                className={cn(
+                  "h-4 w-4",
+                  isFavorite && "fill-amber-400 text-amber-400",
+                )}
+              />
+            </Button>
             {downloadUrl ? (
               <a
                 href={downloadUrl}

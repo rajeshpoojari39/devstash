@@ -7,7 +7,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EditCollectionDialog } from "@/components/collections/edit-collection-dialog";
 import { DeleteCollectionDialog } from "@/components/collections/delete-collection-dialog";
-import { deleteCollection } from "@/actions/collections";
+import {
+  deleteCollection,
+  toggleCollectionFavorite,
+} from "@/actions/collections";
 import { cn } from "@/lib/utils";
 
 export interface CollectionDetailActionsProps {
@@ -27,6 +30,33 @@ export function CollectionDetailActions({
   const [isEditOpen, setIsEditOpen] = React.useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
+    collection.isFavorite,
+    (_current: boolean, next: boolean) => next,
+  );
+  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
+
+  const handleToggleFavorite = () => {
+    if (isTogglingFavorite) return;
+    const nextState = !isFavorite;
+    startFavoriteTransition(async () => {
+      setOptimisticFavorite(nextState);
+      try {
+        const result = await toggleCollectionFavorite(collection.id, nextState);
+        if (result.success) {
+          toast.success(
+            nextState ? "Added to favorites" : "Removed from favorites",
+          );
+          router.refresh();
+        } else {
+          toast.error(result.error || "Failed to update favorite status");
+        }
+      } catch (err) {
+        console.error("Failed to toggle collection favorite:", err);
+        toast.error("Failed to update favorite status");
+      }
+    });
+  };
 
   const handleConfirmDelete = async () => {
     setIsDeleting(true);
@@ -53,27 +83,37 @@ export function CollectionDetailActions({
   return (
     <>
       <div className="flex items-center gap-2 shrink-0">
-        {/* Favorite Button (UI only — favorite toggle not implemented yet) */}
+        {/* Favorite Button */}
         <Button
           type="button"
           variant="outline"
           size="sm"
-          aria-disabled="true"
-          aria-label="Favorite collection (coming soon)"
-          title="Favorites coming soon"
-          onClick={(e) => e.preventDefault()}
+          disabled={isTogglingFavorite}
+          aria-pressed={isFavorite}
+          aria-label={
+            isFavorite
+              ? "Remove collection from favorites"
+              : "Add collection to favorites"
+          }
+          title={
+            isFavorite ? "Remove from favorites" : "Add to favorites"
+          }
+          onClick={handleToggleFavorite}
           className={cn(
-            "h-8 px-2.5 sm:px-3 opacity-80 cursor-not-allowed",
-            collection.isFavorite && "border-amber-500/40 text-amber-400",
+            "h-8 px-2.5 sm:px-3 cursor-pointer",
+            isFavorite &&
+              "border-amber-500/40 text-amber-400 hover:text-amber-300 hover:bg-amber-400/10",
           )}
         >
           <Star
             className={cn(
               "h-4 w-4 sm:mr-1.5",
-              collection.isFavorite && "fill-amber-400 text-amber-400",
+              isFavorite && "fill-amber-400 text-amber-400",
             )}
           />
-          <span className="hidden sm:inline">Favorite</span>
+          <span className="hidden sm:inline">
+            {isFavorite ? "Favorited" : "Favorite"}
+          </span>
         </Button>
 
         {/* Edit Metadata Button */}

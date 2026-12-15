@@ -24,10 +24,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
-import { deleteItem as deleteItemAction } from "@/actions/items";
+import {
+  deleteItem as deleteItemAction,
+  toggleItemFavorite,
+} from "@/actions/items";
 import { DashboardItem } from "@/lib/db/items";
 import { useItemDrawer } from "@/components/items/item-drawer-context";
 import { formatFileSize } from "@/lib/item-utils";
+import { cn } from "@/lib/utils";
 
 interface ImageThumbnailCardProps {
   item: DashboardItem;
@@ -46,6 +50,35 @@ export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
   const [copied, setCopied] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
+    item.isFavorite,
+    (_current: boolean, next: boolean) => next,
+  );
+  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
+
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isTogglingFavorite) return;
+    const nextState = !isFavorite;
+    startFavoriteTransition(async () => {
+      setOptimisticFavorite(nextState);
+      try {
+        const result = await toggleItemFavorite(item.id, nextState);
+        if (result.success) {
+          toast.success(
+            nextState ? "Added to favorites" : "Removed from favorites",
+          );
+          router.refresh();
+        } else {
+          toast.error(result.error || "Failed to update favorite status");
+        }
+      } catch (err) {
+        console.error("Failed to toggle image favorite:", err);
+        toast.error("Failed to update favorite status");
+      }
+    });
+  };
 
   const itemType = item.itemType || {
     name: "image",
@@ -130,10 +163,6 @@ export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
           {item.isPinned && (
             <Pin className="h-3.5 w-3.5 text-muted-foreground rotate-45 shrink-0" />
           )}
-
-          {item.isFavorite && (
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 shrink-0" />
-          )}
         </div>
 
         {item.description && (
@@ -172,6 +201,33 @@ export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
         </span>
 
         <div className="flex items-center gap-1">
+          {/* Favorite Button */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={isTogglingFavorite}
+            onClick={handleToggleFavorite}
+            aria-pressed={isFavorite}
+            aria-label={
+              isFavorite ? "Remove from favorites" : "Add to favorites"
+            }
+            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            className={cn(
+              "h-8 w-8 cursor-pointer transition-opacity",
+              isFavorite
+                ? "text-amber-400 hover:text-amber-300 opacity-100"
+                : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
+            )}
+          >
+            <Star
+              className={cn(
+                "h-4 w-4",
+                isFavorite && "fill-amber-400 text-amber-400",
+              )}
+            />
+          </Button>
+
           {/* Quick Copy Button */}
           {(item.fileUrl || item.url || item.content) && (
             <Button

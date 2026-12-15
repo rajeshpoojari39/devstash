@@ -487,6 +487,7 @@ function ItemDrawerContent({
             variant="ghost"
             size="sm"
             onClick={handleToggleFavorite}
+            aria-pressed={isFavorite}
             className={cn(
               "px-2 sm:px-2.5 h-8 text-xs sm:text-sm cursor-pointer",
               isFavorite
@@ -494,7 +495,7 @@ function ItemDrawerContent({
                 : "text-muted-foreground hover:text-foreground",
             )}
             title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-            aria-label="Favorite"
+            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
           >
             <Star
               className={cn(

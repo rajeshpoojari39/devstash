@@ -28,7 +28,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { EditCollectionDialog } from "@/components/collections/edit-collection-dialog";
 import { DeleteCollectionDialog } from "@/components/collections/delete-collection-dialog";
-import { deleteCollection } from "@/actions/collections";
+import {
+  deleteCollection,
+  toggleCollectionFavorite,
+} from "@/actions/collections";
+import { cn } from "@/lib/utils";
 
 export interface CollectionItem {
   id: string;
@@ -90,6 +94,37 @@ export function CollectionCard({
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
+    collection.isFavorite,
+    (_current: boolean, next: boolean) => next,
+  );
+  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
+
+  const handleToggleFavorite = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (isTogglingFavorite) return;
+    const nextState = !isFavorite;
+    startFavoriteTransition(async () => {
+      setOptimisticFavorite(nextState);
+      try {
+        const result = await toggleCollectionFavorite(collection.id, nextState);
+        if (result.success) {
+          toast.success(
+            nextState ? "Added to favorites" : "Removed from favorites",
+          );
+          router.refresh();
+        } else {
+          toast.error(result.error || "Failed to update favorite status");
+        }
+      } catch (err) {
+        console.error("Failed to toggle collection favorite:", err);
+        toast.error("Failed to update favorite status");
+      }
+    });
+  };
 
   const borderClasses: Record<string, string> = {
     blue: "border-blue-500/60 hover:border-blue-500",
@@ -140,15 +175,38 @@ export function CollectionCard({
             <h3 className="font-semibold text-base text-foreground group-hover:text-primary group-hover/title:text-primary transition-colors line-clamp-1">
               {collection.name}
             </h3>
-            {collection.isFavorite && (
-              <Star className="h-4 w-4 fill-amber-400 text-amber-400 shrink-0" />
-            )}
           </Link>
 
           <div
-            className="relative z-10 shrink-0"
+            className="relative z-10 flex items-center gap-0.5 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={isTogglingFavorite}
+              onClick={handleToggleFavorite}
+              aria-pressed={isFavorite}
+              aria-label={
+                isFavorite ? "Remove from favorites" : "Add to favorites"
+              }
+              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              className={cn(
+                "h-7 w-7 shrink-0 cursor-pointer transition-opacity",
+                isFavorite
+                  ? "text-amber-400 hover:text-amber-300 opacity-100"
+                  : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
+              )}
+            >
+              <Star
+                className={cn(
+                  "h-4 w-4",
+                  isFavorite && "fill-amber-400 text-amber-400",
+                )}
+              />
+            </Button>
+
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -174,13 +232,16 @@ export function CollectionCard({
                   <span>Edit</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  disabled
-                  className="flex items-center gap-2 opacity-60 cursor-not-allowed"
+                  onClick={handleToggleFavorite}
+                  className="flex items-center gap-2 cursor-pointer"
                 >
                   <Star
-                    className={`h-4 w-4 ${collection.isFavorite ? "fill-amber-400 text-amber-400" : ""}`}
+                    className={cn(
+                      "h-4 w-4",
+                      isFavorite && "fill-amber-400 text-amber-400",
+                    )}
                   />
-                  <span>Favorite</span>
+                  <span>{isFavorite ? "Unfavorite" : "Favorite"}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

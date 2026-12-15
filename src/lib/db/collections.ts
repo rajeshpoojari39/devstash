@@ -623,6 +623,50 @@ export async function updateCollection(
 }
 
 /**
+ * Toggles or explicitly sets a collection's favorite status, scoped to the specified user.
+ * Returns the updated DashboardCollection, or null if not found or not owned by user.
+ */
+export async function toggleCollectionFavorite(
+  collectionId: string,
+  userId: string,
+  targetState?: boolean,
+): Promise<DashboardCollection | null> {
+  if (!collectionId || !userId) {
+    return null;
+  }
+
+  const existing = await prisma.collection.findFirst({
+    where: {
+      id: collectionId,
+      userId,
+    },
+    select: {
+      id: true,
+      isFavorite: true,
+    },
+  });
+
+  if (!existing) {
+    return null;
+  }
+
+  const nextIsFavorite =
+    targetState !== undefined ? targetState : !existing.isFavorite;
+
+  const updated = await prisma.collection.update({
+    where: {
+      id: existing.id,
+    },
+    data: {
+      isFavorite: nextIsFavorite,
+    },
+    include: COLLECTION_SUMMARY_INCLUDE,
+  });
+
+  return mapCollectionSummary(updated);
+}
+
+/**
  * Deletes a collection scoped to the specified user.
  * ItemCollection memberships are removed via cascade; Item records remain intact.
  * Returns true if the collection was deleted, false if not found or not owned by user.

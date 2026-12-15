@@ -3,6 +3,7 @@ import {
   createCollection,
   updateCollection,
   deleteCollection,
+  toggleCollectionFavorite,
   getAllCollections,
   getAllCollectionsPaginated,
   getCollectionById,
@@ -753,5 +754,92 @@ describe("getAllCollectionsPaginated", () => {
     expect(result.items).toEqual([]);
     expect(result.pagination.totalItems).toBe(0);
     expect(result.pagination.totalPages).toBe(1);
+  });
+});
+
+describe("toggleCollectionFavorite DB helper", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns null when collectionId or userId is empty", async () => {
+    expect(await toggleCollectionFavorite("", "user-1")).toBeNull();
+    expect(await toggleCollectionFavorite("col-1", "")).toBeNull();
+    expect(prisma.collection.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("returns null when collection does not exist or is not owned by user", async () => {
+    vi.mocked(prisma.collection.findFirst).mockResolvedValue(null);
+
+    const result = await toggleCollectionFavorite("col-1", "user-1", true);
+
+    expect(prisma.collection.findFirst).toHaveBeenCalledWith({
+      where: { id: "col-1", userId: "user-1" },
+      select: { id: true, isFavorite: true },
+    });
+    expect(prisma.collection.update).not.toHaveBeenCalled();
+    expect(result).toBeNull();
+  });
+
+  it("toggles isFavorite when targetState is omitted", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.collection.findFirst).mockResolvedValue({
+      id: "col-1",
+      isFavorite: false,
+    } as never);
+    vi.mocked(prisma.collection.update).mockResolvedValue({
+      id: "col-1",
+      name: "React Patterns",
+      description: null,
+      isFavorite: true,
+      userId: "user-1",
+      defaultTypeId: null,
+      createdAt: now,
+      updatedAt: now,
+      defaultType: null,
+      items: [],
+      _count: { items: 0 },
+    } as never);
+
+    const result = await toggleCollectionFavorite("col-1", "user-1");
+
+    expect(prisma.collection.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "col-1" },
+        data: { isFavorite: true },
+      }),
+    );
+    expect(result?.isFavorite).toBe(true);
+  });
+
+  it("sets explicit targetState when provided", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.collection.findFirst).mockResolvedValue({
+      id: "col-1",
+      isFavorite: true,
+    } as never);
+    vi.mocked(prisma.collection.update).mockResolvedValue({
+      id: "col-1",
+      name: "React Patterns",
+      description: null,
+      isFavorite: false,
+      userId: "user-1",
+      defaultTypeId: null,
+      createdAt: now,
+      updatedAt: now,
+      defaultType: null,
+      items: [],
+      _count: { items: 0 },
+    } as never);
+
+    const result = await toggleCollectionFavorite("col-1", "user-1", false);
+
+    expect(prisma.collection.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "col-1" },
+        data: { isFavorite: false },
+      }),
+    );
+    expect(result?.isFavorite).toBe(false);
   });
 });

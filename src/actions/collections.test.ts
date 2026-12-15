@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { updateCollection, deleteCollection } from "@/actions/collections";
+import {
+  updateCollection,
+  deleteCollection,
+  toggleCollectionFavorite,
+} from "@/actions/collections";
 import * as authModule from "@/auth";
 import * as collectionsDbModule from "@/lib/db/collections";
 import { prisma } from "@/lib/prisma";
@@ -19,6 +23,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/db/collections", () => ({
   updateCollection: vi.fn(),
   deleteCollection: vi.fn(),
+  toggleCollectionFavorite: vi.fn(),
 }));
 
 describe("updateCollection server action", () => {
@@ -214,5 +219,85 @@ describe("deleteCollection server action", () => {
     const res = await deleteCollection("col-1");
     expect(res.success).toBe(false);
     expect(res.error).toBe("Database timeout");
+  });
+});
+
+describe("toggleCollectionFavorite server action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns validation error when collectionId is missing", async () => {
+    const res = await toggleCollectionFavorite("  ");
+    expect(res.success).toBe(false);
+    expect(res.error).toContain("Collection ID is required");
+    expect(
+      collectionsDbModule.toggleCollectionFavorite,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("returns unauthorized when user session is missing", async () => {
+    vi.mocked(authModule.auth).mockResolvedValue(null as never);
+
+    const res = await toggleCollectionFavorite("col-1", true);
+    expect(res.success).toBe(false);
+    expect(res.error).toContain("Unauthorized");
+    expect(
+      collectionsDbModule.toggleCollectionFavorite,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("toggles collection favorite status when authenticated and owned by user", async () => {
+    vi.mocked(authModule.auth).mockResolvedValue({
+      user: { id: "user-1" },
+    } as never);
+    const updatedCollection = {
+      id: "col-1",
+      name: "React Patterns",
+      description: null,
+      isFavorite: true,
+      itemCount: 3,
+      accentColor: "blue" as const,
+      typeIcons: ["snippet"],
+      createdAt: new Date("2026-11-26T00:00:00Z"),
+      updatedAt: new Date("2026-11-26T00:00:00Z"),
+    };
+    vi.mocked(collectionsDbModule.toggleCollectionFavorite).mockResolvedValue(
+      updatedCollection,
+    );
+
+    const res = await toggleCollectionFavorite("col-1", true);
+
+    expect(
+      collectionsDbModule.toggleCollectionFavorite,
+    ).toHaveBeenCalledWith("col-1", "user-1", true);
+    expect(res.success).toBe(true);
+    expect(res.data).toEqual(updatedCollection);
+  });
+
+  it("returns not found error when collection is missing or belongs to another user", async () => {
+    vi.mocked(authModule.auth).mockResolvedValue({
+      user: { id: "user-1" },
+    } as never);
+    vi.mocked(collectionsDbModule.toggleCollectionFavorite).mockResolvedValue(
+      null,
+    );
+
+    const res = await toggleCollectionFavorite("col-other", true);
+    expect(res.success).toBe(false);
+    expect(res.error).toContain("not found or you do not have permission");
+  });
+
+  it("handles unexpected DB errors gracefully", async () => {
+    vi.mocked(authModule.auth).mockResolvedValue({
+      user: { id: "user-1" },
+    } as never);
+    vi.mocked(collectionsDbModule.toggleCollectionFavorite).mockRejectedValue(
+      new Error("Connection reset"),
+    );
+
+    const res = await toggleCollectionFavorite("col-1");
+    expect(res.success).toBe(false);
+    expect(res.error).toBe("Connection reset");
   });
 });

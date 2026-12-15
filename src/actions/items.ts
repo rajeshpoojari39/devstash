@@ -338,6 +338,7 @@ export async function toggleItemFavorite(
     try {
       revalidatePath("/dashboard");
       revalidatePath("/items");
+      revalidatePath("/collections");
     } catch {
       // Ignore revalidation errors in non-request contexts
     }
@@ -413,6 +414,7 @@ export async function toggleItemPin(
     try {
       revalidatePath("/dashboard");
       revalidatePath("/items");
+      revalidatePath("/collections");
     } catch {
       // Ignore revalidation errors in non-request contexts
     }

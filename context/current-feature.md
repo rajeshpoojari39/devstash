@@ -1,16 +1,25 @@
-# Current Feature
+# Current Feature: Favorite Toggle (Drawer, Collection Page & Cards)
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Add/verify interactive favorite (star) toggle button in the item drawer (`src/components/items/item-drawer.tsx`) with immediate UI feedback and persistence.
+- Implement server action and database helper to toggle `isFavorite` on collections (`src/actions/collections.ts`, `src/lib/db/collections.ts`), plus any dedicated item favorite toggle helper if needed (`src/actions/items.ts`, `src/lib/db/items.ts`).
+- Enable the interactive favorite button on the collection detail page (`src/components/collections/collection-detail-actions.tsx` and `src/app/collections/[id]/page.tsx`) replacing the disabled placeholder.
+- Add interactive favorite toggle buttons to item and collection cards (`src/components/dashboard/item-card.tsx`, `src/components/dashboard/collection-card.tsx`, and item view cards such as `src/components/items/image-thumbnail-card.tsx` / `src/components/items/file-list-item.tsx`) with `stopPropagation` so toggling does not trigger card navigation/drawer open.
+- Refresh/revalidate affected routes (`/dashboard`, `/items`, `/items/[type]`, `/collections`, `/collections/[id]`) so sidebar favorites, stats cards, and lists stay in sync.
+- Add Vitest unit tests for server actions and database helpers (`src/actions/collections.test.ts`, `src/actions/items.test.ts`, `src/lib/db/collections.test.ts`).
 
 ## Notes
 
-<!-- Any extra notes -->
+- `ItemDrawer` (`src/components/items/item-drawer.tsx`) already has a star button wired to `updateItem`; verify its behavior and sync with cards/drawer state.
+- `CollectionDetailActions` (`src/components/collections/collection-detail-actions.tsx`) currently has a disabled placeholder Favorite button (`aria-disabled="true"`).
+- `CollectionCard` (`src/components/dashboard/collection-card.tsx`) wraps the card in a `<Link>` to `/collections/[id]` and isolates interactive controls via `stopPropagation` / outside-link positioning.
+- `ItemCard` (`src/components/dashboard/item-card.tsx`) opens `ItemDrawer` on click; card-level favorite toggle must call `e.stopPropagation()` and `e.preventDefault()`.
+- Adhere to Next.js 16, React 19, Tailwind CSS v4, and DevStash coding standards (server-side auth + ownership checks, Zod validation, `npm test`, `npm run lint`, `npm run build`).
 
 ## History
 
