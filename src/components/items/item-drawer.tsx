@@ -512,19 +512,20 @@ function ItemDrawerContent({
             variant="ghost"
             size="sm"
             onClick={handleTogglePin}
+            aria-pressed={isPinned}
             className={cn(
               "px-2 sm:px-2.5 h-8 text-xs sm:text-sm cursor-pointer",
               isPinned
-                ? "text-foreground font-medium bg-muted/60"
+                ? "text-sky-400 hover:text-sky-300 hover:bg-sky-400/10 font-medium"
                 : "text-muted-foreground hover:text-foreground",
             )}
             title={isPinned ? "Unpin item" : "Pin item"}
-            aria-label="Pin"
+            aria-label={isPinned ? "Unpin item" : "Pin item"}
           >
             <Pin
               className={cn(
-                "h-4 w-4",
-                isPinned && "rotate-45 text-foreground",
+                "h-4 w-4 transition-transform",
+                isPinned && "rotate-45 fill-sky-400 text-sky-400",
                 "sm:mr-1.5",
               )}
             />

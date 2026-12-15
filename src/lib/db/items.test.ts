@@ -365,7 +365,7 @@ describe("items DB collection assignment", () => {
     expect(prisma.item.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: "user-1", itemTypeId: "type-snippet" },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
         skip: 21,
         take: 21,
       }),
@@ -429,7 +429,7 @@ describe("items DB collection assignment", () => {
     expect(prisma.item.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: "user-1", isFavorite: true },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
       }),
     );
     expect(items).toHaveLength(1);

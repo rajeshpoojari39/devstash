@@ -757,4 +757,23 @@ describe("toggleItemPin server action", () => {
       { isPinned: true }
     );
   });
+
+  it("sets explicit pin state when targetState is provided", async () => {
+    (authModule.auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      user: { id: "user-123", email: "user@example.com" },
+      expires: "1",
+    });
+    vi.mocked(itemsDbModule.updateItem).mockResolvedValueOnce({
+      ...mockItemDetail,
+      isPinned: false,
+    } as unknown as itemsDbModule.ItemDetail);
+
+    const result = await toggleItemPin("item-123", false);
+    expect(result.success).toBe(true);
+    expect(itemsDbModule.updateItem).toHaveBeenCalledWith(
+      "item-123",
+      "user-123",
+      { isPinned: false }
+    );
+  });
 });

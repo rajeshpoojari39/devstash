@@ -211,7 +211,7 @@ export async function getDashboardPinnedItems(
 }
 
 /**
- * Fetches all favorited items for a given user ordered by newest first.
+ * Fetches all favorited items for a given user ordered by pinned first, then newest first.
  */
 export async function getFavoriteItems(
   userId?: string,
@@ -227,9 +227,7 @@ export async function getFavoriteItems(
       userId: targetUserId,
       isFavorite: true,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     include: {
       itemType: {
         select: {
@@ -547,7 +545,7 @@ export async function getItemTypeBySlug(
 }
 
 /**
- * Fetches all items belonging to a specific item type for a user, ordered newest first.
+ * Fetches all items belonging to a specific item type for a user, ordered pinned first then newest first.
  */
 export async function getItemsByType(
   itemTypeId: string,
@@ -564,9 +562,7 @@ export async function getItemsByType(
       userId: targetUserId,
       itemTypeId: itemTypeId,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     include: {
       itemType: {
         select: {
@@ -607,7 +603,7 @@ export async function getItemsByType(
 
 /**
  * Fetches a single page of items belonging to a specific item type for a user,
- * ordered newest first. Counts total items first so only the requested page is fetched.
+ * ordered pinned first then newest first. Counts total items first so only the requested page is fetched.
  */
 export async function getItemsByTypePaginated(
   itemTypeId: string,
@@ -641,9 +637,7 @@ export async function getItemsByTypePaginated(
 
   const items = await prisma.item.findMany({
     where,
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     skip: pagination.skip,
     take: pagination.take,
     include: {

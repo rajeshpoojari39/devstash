@@ -1,16 +1,24 @@
-# Current Feature
+# Current Feature: Pinned Items
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Create `toggleItemPin` server action
+- Make Pin button in `ItemDrawer` clickable (exists but no `onClick`)
+- Implement optimistic UI updates for instant feedback
+- Show toast notification on success/error
+- Sort pinned items to the top of listings
+- Follow the Favorite Button pattern
+- Scope to items only (not collections)
+- Keep Pin icon on `ItemCard` as a static indicator
 
 ## Notes
 
-<!-- Any extra notes -->
+- Spec loaded from [pinned-spec.md](file:///c:/Rajesh%20Files/Personal%20Project/devstash/context/features/pinned-spec.md)
+- Overview: Make the existing Pin button in `ItemDrawer` functional with pinned items appearing at top of listings and on the dashboard in the pinned items section.
 
 ## History
 
