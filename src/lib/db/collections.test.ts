@@ -9,6 +9,7 @@ import {
   getCollectionById,
   getCollectionByIdPaginated,
   getDashboardCollections,
+  getFavoriteCollections,
 } from "@/lib/db/collections";
 import { prisma } from "@/lib/prisma";
 
@@ -841,5 +842,49 @@ describe("toggleCollectionFavorite DB helper", () => {
       }),
     );
     expect(result?.isFavorite).toBe(false);
+  });
+});
+
+describe("getFavoriteCollections DB helper", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("queries favorited collections for user ordered by updatedAt desc", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.collection.findMany).mockResolvedValue([
+      {
+        id: "col-fav-1",
+        name: "React Patterns",
+        description: "Reusable hooks",
+        isFavorite: true,
+        userId: "user-1",
+        defaultTypeId: null,
+        createdAt: now,
+        updatedAt: now,
+        defaultType: null,
+        items: [
+          {
+            item: {
+              itemType: { name: "snippet", color: "#3b82f6", icon: "Code" },
+            },
+          },
+        ],
+        _count: { items: 1 },
+      },
+    ] as never);
+
+    const collections = await getFavoriteCollections("user-1");
+
+    expect(prisma.collection.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1", isFavorite: true },
+        orderBy: { updatedAt: "desc" },
+      }),
+    );
+    expect(collections).toHaveLength(1);
+    expect(collections[0].id).toBe("col-fav-1");
+    expect(collections[0].isFavorite).toBe(true);
+    expect(collections[0].itemCount).toBe(1);
   });
 });

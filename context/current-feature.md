@@ -1,16 +1,27 @@
-# Current Feature
+# Current Feature: Favorites Page & Client-Side Sorting
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Create the `/favorites` route (`src/app/favorites/page.tsx` and `src/app/favorites/layout.tsx`, plus `loading.tsx` if appropriate) matching the existing authenticated dashboard shell pattern.
+- Fetch and display the user's favorited items (and favorited collections if applicable) from the database via `src/lib/db/` in a React Server Component.
+- Add client-side sorting controls on the `/favorites` page to sort by:
+  - **Name** (title/name)
+  - **Date** (created/updated timestamp)
+  - **Item Type** (item type name/category)
+- Support clear empty states when the user has no favorited items.
+- Verify any sidebar/navigation links to `/favorites` and ensure interactive item actions (copy, view, unfavorite, etc.) work as expected.
+- Verify unit tests (`npm test`), ESLint (`npm run lint`), and Next.js production build (`npm run build`) pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Source**: Inline description — *"add /favorites page and add client-side sorting to favorites page. We should be able sort by name, date and item type."*
+- **Architecture**: Follow the RSC-first pattern used in `src/app/collections/` and `src/app/items/[type]/`: fetch data on the server and pass typed props to a `"use client"` component for interactive sorting.
+- **Database**: Check existing query helpers in `src/lib/db/items.ts` and `src/lib/db/collections.ts` to reuse or extend typed favorite queries.
+- **Tech Stack**: Next.js 16 (App Router), React 19, TypeScript 5 (strict, no `any`), Tailwind CSS v4, ShadCN UI (`@base-ui/react`).
 
 ## History
 

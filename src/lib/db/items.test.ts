@@ -4,6 +4,7 @@ import {
   updateItem,
   getSearchableItems,
   getItemsByTypePaginated,
+  getFavoriteItems,
 } from "@/lib/db/items";
 import { prisma } from "@/lib/prisma";
 
@@ -392,5 +393,47 @@ describe("items DB collection assignment", () => {
     expect(result.items).toEqual([]);
     expect(result.pagination.totalItems).toBe(0);
     expect(result.pagination.totalPages).toBe(1);
+  });
+
+  it("getFavoriteItems queries favorited items for user and maps tags", async () => {
+    const now = new Date("2026-11-26T00:00:00Z");
+    vi.mocked(prisma.item.findMany).mockResolvedValue([
+      {
+        id: "fav-1",
+        title: "Favorite Snippet",
+        contentType: "TEXT",
+        content: "console.log(1)",
+        description: "A test snippet",
+        isFavorite: true,
+        isPinned: false,
+        language: "typescript",
+        url: null,
+        fileUrl: null,
+        fileName: null,
+        fileSize: null,
+        createdAt: now,
+        updatedAt: now,
+        itemTypeId: "type-snippet",
+        itemType: {
+          id: "type-snippet",
+          name: "snippet",
+          icon: "Code",
+          color: "#3b82f6",
+        },
+        tags: [{ name: "utils" }, { name: "ts" }],
+      },
+    ] as never);
+
+    const items = await getFavoriteItems("user-1");
+
+    expect(prisma.item.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user-1", isFavorite: true },
+        orderBy: { createdAt: "desc" },
+      }),
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0].tags).toEqual(["utils", "ts"]);
+    expect(items[0].isFavorite).toBe(true);
   });
 });

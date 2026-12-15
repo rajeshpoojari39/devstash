@@ -231,6 +231,32 @@ export async function getAllCollections(
 }
 
 /**
+ * Fetches all favorited collections belonging to the specified user, ordered by most recently updated.
+ */
+export async function getFavoriteCollections(
+  userId?: string,
+): Promise<DashboardCollection[]> {
+  const targetUserId = userId || (await getDefaultUserId());
+
+  if (!targetUserId) {
+    return [];
+  }
+
+  const collections = await prisma.collection.findMany({
+    where: {
+      userId: targetUserId,
+      isFavorite: true,
+    },
+    orderBy: {
+      updatedAt: "desc",
+    },
+    include: COLLECTION_SUMMARY_INCLUDE,
+  });
+
+  return collections.map(mapCollectionSummary);
+}
+
+/**
  * Fetches a single page of collections belonging to the specified user.
  * Counts total collections first so only the requested page is fetched.
  */

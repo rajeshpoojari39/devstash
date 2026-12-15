@@ -142,6 +142,33 @@ export function SidebarContent({
         {collapsed ? (
           /* Collapsed (Icon-Only) Mode */
           <div className="flex flex-col items-center gap-4">
+            {/* Favorites Icon */}
+            <div className="flex flex-col items-center gap-1 w-full">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      href="/favorites"
+                      onClick={onNavigate}
+                      className={cn(
+                        "flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
+                        pathname === "/favorites"
+                          ? "bg-accent text-foreground font-medium shadow-xs"
+                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                      )}
+                    >
+                      <Star className="h-4 w-4 shrink-0 text-amber-400" />
+                    </Link>
+                  }
+                />
+                <TooltipContent side="right">
+                  <span>Favorites</span>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+
+            <div className="h-px w-8 bg-border shrink-0" />
+
             {/* Types Icons */}
             <div className="flex flex-col items-center gap-1 w-full">
               {itemTypes.map((itemType) => {
@@ -261,7 +288,24 @@ export function SidebarContent({
           </div>
         ) : (
           /* Expanded Full Mode */
-          <div className="space-y-6 px-1">
+          <div className="space-y-2 px-1">
+            {/* Quick Links */}
+            <nav className="space-y-0.5" aria-label="Quick links">
+              <Link
+                href="/favorites"
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-normal transition-colors",
+                  pathname === "/favorites"
+                    ? "bg-accent text-foreground font-medium"
+                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                )}
+              >
+                <Star className="h-4 w-4 shrink-0 text-amber-400" />
+                <span>Favorites</span>
+              </Link>
+            </nav>
+
             {/* Types Section */}
             <div className="space-y-1">
               <button
@@ -326,7 +370,7 @@ export function SidebarContent({
             </div>
 
             {/* Collections Section */}
-            <div className="space-y-2">
+            <div className="space-y-2 pt-4">
               <button
                 type="button"
                 onClick={() => setCollectionsExpanded((prev) => !prev)}
