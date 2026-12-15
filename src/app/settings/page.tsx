@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAuthenticatedUserId } from "@/lib/auth";
 import { getProfilePageData } from "@/lib/db/profile";
 import { AccountActionsCard } from "@/components/settings/account-actions-card";
+import { EditorPreferencesCard } from "@/components/settings/editor-preferences-card";
 
 export const metadata: Metadata = {
   title: "Settings - DevStash",
@@ -30,6 +31,9 @@ export default async function SettingsPage() {
           Manage your account actions, password, and security settings
         </p>
       </div>
+
+      {/* Editor Preferences */}
+      <EditorPreferencesCard />
 
       {/* Account Actions */}
       <AccountActionsCard user={profileData.user} />

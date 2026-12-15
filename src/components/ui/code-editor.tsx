@@ -5,6 +5,7 @@ import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 import type * as monacoEditor from "monaco-editor";
 import { Copy, Check } from "lucide-react";
 import { normalizeMonacoLanguage } from "@/lib/item-utils";
+import { useEditorPreferences } from "@/components/settings/editor-preferences-context";
 import { cn } from "@/lib/utils";
 
 export interface CodeEditorProps {
@@ -35,41 +36,66 @@ export function CodeEditor({
   showCopyButton = true,
   showLanguageBadge = true,
 }: CodeEditorProps) {
+  const { preferences } = useEditorPreferences();
   const [copied, setCopied] = React.useState(false);
   const [editorHeight, setEditorHeight] = React.useState<number>(minHeight);
   const editorRef = React.useRef<monacoEditor.editor.IStandaloneCodeEditor | null>(
     null,
   );
+  const monacoRef = React.useRef<Monaco | null>(null);
 
   const monacoLanguage = normalizeMonacoLanguage(language);
   const displayLanguage = language?.trim() || "code";
 
-  // Handle dark theme definition before Monaco mounts
+  // Define custom themes before Monaco mounts
   const handleBeforeMount = (monaco: Monaco) => {
-    monaco.editor.defineTheme("devstash-dark", {
+    monacoRef.current = monaco;
+
+    monaco.editor.defineTheme("monokai", {
       base: "vs-dark",
       inherit: true,
       rules: [
-        { token: "", background: "09090b", foreground: "e4e4e7" },
-        { token: "comment", foreground: "71717a", fontStyle: "italic" },
-        { token: "keyword", foreground: "60a5fa" },
-        { token: "string", foreground: "34d399" },
-        { token: "number", foreground: "f59e0b" },
-        { token: "type", foreground: "a78bfa" },
-        { token: "function", foreground: "38bdf8" },
+        { token: "", background: "272822", foreground: "f8f8f2" },
+        { token: "comment", foreground: "75715e", fontStyle: "italic" },
+        { token: "keyword", foreground: "f92672" },
+        { token: "string", foreground: "e6db74" },
+        { token: "number", foreground: "ae81ff" },
+        { token: "type", foreground: "66d9ef", fontStyle: "italic" },
+        { token: "function", foreground: "a6e22e" },
       ],
       colors: {
-        "editor.background": "#09090b",
-        "editor.foreground": "#e4e4e7",
-        "editorLineNumber.foreground": "#52525b",
-        "editorLineNumber.activeForeground": "#a1a1aa",
-        "editor.lineHighlightBackground": "#18181b50",
-        "editorCursor.foreground": "#3b82f6",
-        "editor.selectionBackground": "#27272a80",
-        "editor.inactiveSelectionBackground": "#27272a40",
-        "scrollbarSlider.background": "#27272a60",
-        "scrollbarSlider.hoverBackground": "#3f3f4680",
-        "scrollbarSlider.activeBackground": "#52525b",
+        "editor.background": "#272822",
+        "editor.foreground": "#f8f8f2",
+        "editorLineNumber.foreground": "#90908a",
+        "editorLineNumber.activeForeground": "#f8f8f2",
+        "editor.lineHighlightBackground": "#3e3d32",
+        "editorCursor.foreground": "#f8f8f0",
+        "editor.selectionBackground": "#49483e",
+        "editor.inactiveSelectionBackground": "#49483e80",
+      },
+    });
+
+    monaco.editor.defineTheme("github-dark", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "", background: "0d1117", foreground: "e6edf3" },
+        { token: "comment", foreground: "8b949e", fontStyle: "italic" },
+        { token: "keyword", foreground: "ff7b72" },
+        { token: "string", foreground: "a5d6ff" },
+        { token: "number", foreground: "79c0ff" },
+        { token: "type", foreground: "ffa657" },
+        { token: "function", foreground: "d2a8ff" },
+      ],
+      colors: {
+        "editor.background": "#0d1117",
+        "editor.foreground": "#e6edf3",
+        "editorLineNumber.foreground": "#6e7681",
+        "editorLineNumber.activeForeground": "#e6edf3",
+        "editor.lineHighlightBackground": "#161b22",
+        "editorCursor.foreground": "#58a6ff",
+        "editor.selectionBackground": "#264f78",
+        "editor.inactiveSelectionBackground": "#264f7880",
       },
     });
   };
@@ -90,7 +116,8 @@ export function CodeEditor({
 
   const handleEditorMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
-    monaco.editor.setTheme("devstash-dark");
+    monacoRef.current = monaco;
+    monaco.editor.setTheme(preferences.theme);
 
     updateEditorHeight(editor);
 
@@ -100,10 +127,13 @@ export function CodeEditor({
   };
 
   React.useEffect(() => {
+    if (monacoRef.current) {
+      monacoRef.current.editor.setTheme(preferences.theme);
+    }
     if (editorRef.current) {
       updateEditorHeight(editorRef.current);
     }
-  }, [value, updateEditorHeight]);
+  }, [value, preferences, updateEditorHeight]);
 
   const handleCopy = async () => {
     const textToCopy =
@@ -184,21 +214,21 @@ export function CodeEditor({
           language={monacoLanguage}
           value={value}
           defaultValue={defaultValue}
-          theme="devstash-dark"
+          theme={preferences.theme}
           beforeMount={handleBeforeMount}
           onMount={handleEditorMount}
           onChange={(val) => onChange?.(val ?? "")}
           options={{
             readOnly,
             domReadOnly: readOnly,
-            minimap: { enabled: false },
+            minimap: { enabled: preferences.minimap },
             scrollBeyondLastLine: false,
-            wordWrap: "on",
-            fontSize: 13,
-            lineHeight: 20,
+            wordWrap: preferences.wordWrap ? "on" : "off",
+            fontSize: preferences.fontSize,
+            lineHeight: Math.round(preferences.fontSize * 1.54),
             fontFamily:
               "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-            tabSize: 2,
+            tabSize: preferences.tabSize,
             lineNumbers: showLineNumbers ? "on" : "off",
             glyphMargin: false,
             folding: false,

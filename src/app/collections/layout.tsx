@@ -1,7 +1,9 @@
 import { requireAuthenticatedUserId } from "@/lib/auth";
 import { getSidebarData } from "@/lib/db/items";
 import { getGlobalSearchData } from "@/lib/db/search";
+import { getEditorPreferences } from "@/lib/db/preferences";
 import { SidebarProvider } from "@/components/dashboard/sidebar-context";
+import { EditorPreferencesProvider } from "@/components/settings/editor-preferences-context";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { MobileSidebar } from "@/components/dashboard/mobile-sidebar";
 import { TopBar } from "@/components/dashboard/top-bar";
@@ -15,14 +17,16 @@ export default async function CollectionsLayout({
   children: React.ReactNode;
 }>) {
   const targetUserId = await requireAuthenticatedUserId("/collections");
-  const [sidebarData, searchData] = await Promise.all([
+  const [sidebarData, searchData, editorPreferences] = await Promise.all([
     getSidebarData(targetUserId),
     getGlobalSearchData(targetUserId),
+    getEditorPreferences(targetUserId),
   ]);
 
   return (
     <SidebarProvider>
-      <ItemDrawerProvider>
+      <EditorPreferencesProvider initialPreferences={editorPreferences}>
+        <ItemDrawerProvider>
         <div className="h-screen w-full overflow-hidden bg-background text-foreground flex flex-col">
           {/* Full-width TopBar fixed across top */}
           <TopBar searchData={searchData} />
@@ -49,7 +53,8 @@ export default async function CollectionsLayout({
             </main>
           </div>
         </div>
-      </ItemDrawerProvider>
+        </ItemDrawerProvider>
+      </EditorPreferencesProvider>
     </SidebarProvider>
   );
 }

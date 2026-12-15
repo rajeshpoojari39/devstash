@@ -1,16 +1,24 @@
-# Current Feature
+# Current Feature: Editor Preferences Settings
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Add an Editor Preferences section to the settings page with auto-save on change (no save button) and success toast feedback
+- Provide configuration controls: Font size dropdown, Tab size dropdown, Word wrap toggle (default: on), Minimap toggle (default: off), and Theme dropdown (`vs-dark`, `monokai`, `github-dark`, default: `vs-dark`)
+- Store preferences in a JSON column `editorPreferences` on the `User` model and create/run a Prisma database migration (never `db push`)
+- Create a server action to update editor preferences in the database
+- Create an `EditorPreferencesContext` for client components
+- Apply the user's editor preferences to the Monaco editor component (`CodeEditor`)
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec File**: `context/features/editor-settings-spec.md`
+- **Database**: Add `editorPreferences Json?` (or with default) on `User` in `prisma/schema.prisma` and generate a proper migration via `prisma migrate dev` (never `db push`). Target the `development` Neon branch when inspecting/migrating.
+- **UI & UX**: Auto-save on change without a save button; display a Sonner success toast when preferences save.
+- **Editor Integration**: Apply font size, tab size, word wrap, minimap, and theme (`vs-dark`, `monokai`, `github-dark`) to `src/components/ui/code-editor.tsx`.
 
 ## History
 
