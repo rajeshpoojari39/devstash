@@ -1,24 +1,16 @@
-# Current Feature: Editor Preferences Settings
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Add an Editor Preferences section to the settings page with auto-save on change (no save button) and success toast feedback
-- Provide configuration controls: Font size dropdown, Tab size dropdown, Word wrap toggle (default: on), Minimap toggle (default: off), and Theme dropdown (`vs-dark`, `monokai`, `github-dark`, default: `vs-dark`)
-- Store preferences in a JSON column `editorPreferences` on the `User` model and create/run a Prisma database migration (never `db push`)
-- Create a server action to update editor preferences in the database
-- Create an `EditorPreferencesContext` for client components
-- Apply the user's editor preferences to the Monaco editor component (`CodeEditor`)
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Spec File**: `context/features/editor-settings-spec.md`
-- **Database**: Add `editorPreferences Json?` (or with default) on `User` in `prisma/schema.prisma` and generate a proper migration via `prisma migrate dev` (never `db push`). Target the `development` Neon branch when inspecting/migrating.
-- **UI & UX**: Auto-save on change without a save button; display a Sonner success toast when preferences save.
-- **Editor Integration**: Apply font size, tab size, word wrap, minimap, and theme (`vs-dark`, `monokai`, `github-dark`) to `src/components/ui/code-editor.tsx`.
+<!-- Any extra notes -->
 
 ## History
 
@@ -383,3 +375,10 @@ In Progress
   - Moved Account Actions (Password / `ChangePasswordDialog` or GitHub Managed badge, and Delete Account / `DeleteAccountDialog`) from `src/components/profile/profile-card.tsx` to `/settings`, retaining identity details, usage stats, Sign Out, and an Account Settings link on `/profile` with updated metadata/subtitle.
   - Added **Settings** link to the user icon dropdown in both expanded and collapsed sidebar modes and updated the collapsed gear icon link from `/profile` to `/settings` (`src/components/dashboard/sidebar-content.tsx`).
   - Verified with `npm test` (219 passing tests), `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
+
+- **Editor Preferences Settings (2026-12-15)**
+  - Added `editorPreferences Json?` to `User` in `prisma/schema.prisma` and applied Prisma migration `20261215051908_add_editor_preferences`.
+  - Created Zod validation schema and `normalizeEditorPreferences` helper (`src/lib/validations/editor-preferences.ts`), request-cached DB helper (`src/lib/db/preferences.ts`), and authenticated `updateEditorPreferences` server action (`src/actions/preferences.ts`).
+  - Built `EditorPreferencesProvider` and `useEditorPreferences` (`src/components/settings/editor-preferences-context.tsx`) with optimistic updates, rollback on error, and Sonner toast feedback, wired into all authenticated layouts (`dashboard`, `items`, `collections`, `profile`, `settings`).
+  - Built `EditorPreferencesCard` (`src/components/settings/editor-preferences-card.tsx`) on `/settings` with auto-saving Font Size, Tab Size, Theme (`vs-dark`, `monokai`, `github-dark`), Word Wrap, and Minimap controls, and updated `CodeEditor` (`src/components/ui/code-editor.tsx`) to apply user preferences and custom Monaco themes.
+  - Verified with `npm test` (233 passing tests), `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
