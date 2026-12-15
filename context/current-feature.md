@@ -1,24 +1,16 @@
-# Current Feature: Pinned Items
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Create `toggleItemPin` server action
-- Make Pin button in `ItemDrawer` clickable (exists but no `onClick`)
-- Implement optimistic UI updates for instant feedback
-- Show toast notification on success/error
-- Sort pinned items to the top of listings
-- Follow the Favorite Button pattern
-- Scope to items only (not collections)
-- Keep Pin icon on `ItemCard` as a static indicator
+<!-- Goals & requirements -->
 
 ## Notes
 
-- Spec loaded from [pinned-spec.md](file:///c:/Rajesh%20Files/Personal%20Project/devstash/context/features/pinned-spec.md)
-- Overview: Make the existing Pin button in `ItemDrawer` functional with pinned items appearing at top of listings and on the dashboard in the pinned items section.
+<!-- Any extra notes -->
 
 ## History
 
@@ -403,3 +395,8 @@ In Progress
   - Built `FavoritesList` (`src/components/favorites/favorites-list.tsx`) rendering separate sortable **Collections** and **Items** sections with `CollectionCard` and `ItemCard` components and empty state handling.
   - Added a **Favorites** navigation link in both collapsed and expanded sidebar modes (`src/components/dashboard/sidebar-content.tsx`).
   - Added Vitest unit tests in `src/lib/favorites-sort.test.ts`, `src/lib/db/items.test.ts`, and `src/lib/db/collections.test.ts`, and verified with `npm test` (255 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
+
+- **Pinned Items (2026-12-15)**
+  - Verified `toggleItemPin` server action (`src/actions/items.ts`) with auth/ownership checks and route revalidation, and `ItemDrawer` (`src/components/items/item-drawer.tsx`) Pin button with optimistic updates, toast notifications, `aria-pressed` / dynamic `aria-label`, and sky-blue active styling (`text-sky-400` / `fill-sky-400`).
+  - Updated `getItemsByType`, `getItemsByTypePaginated`, and `getFavoriteItems` in `src/lib/db/items.ts` to sort pinned items first (`[{ isPinned: "desc" }, { createdAt: "desc" }]`), keeping `ItemCard` pin icon as a static indicator.
+  - Added/updated Vitest unit tests in `src/actions/items.test.ts` and `src/lib/db/items.test.ts`, and verified with `npm run lint`, `npm test` (256 passing tests), and `npm run build`.
