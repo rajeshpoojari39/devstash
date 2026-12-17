@@ -94,10 +94,10 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
             </Link>
           </div>
 
-          {/* Search Input Container */}
-          <div className="flex items-center px-2 sm:px-4 min-w-0 flex-1 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg">
+          {/* Search Input Container (sm and up) */}
+          <div className="hidden sm:flex items-center px-4 min-w-0 flex-1 max-w-sm md:max-w-md lg:max-w-lg">
             <div className="relative w-full">
-              <Search className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground/70" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
               <Input
                 type="search"
                 placeholder="Search items & collections..."
@@ -109,10 +109,10 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
                     setIsCommandOpen(true);
                   }
                 }}
-                className="h-8 sm:h-9 w-full cursor-pointer rounded-md border border-border/80 bg-muted/30 pl-8 sm:pl-9 pr-8 sm:pr-12 text-xs sm:text-sm placeholder:text-muted-foreground/60 hover:bg-muted/50 focus-visible:bg-background/80 focus-visible:border-ring focus-visible:ring-1"
+                className="h-9 w-full cursor-pointer rounded-md border border-border/80 bg-muted/30 pl-9 pr-3 lg:pr-12 text-sm placeholder:text-muted-foreground/60 hover:bg-muted/50 focus-visible:bg-background/80 focus-visible:border-ring focus-visible:ring-1"
                 readOnly
               />
-              <div className="pointer-events-none absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 hidden sm:block">
+              <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden lg:block">
                 <kbd className="inline-flex h-5 select-none items-center gap-0.5 rounded border border-border/70 bg-muted/60 px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                   <span className="text-xs">⌘</span>K
                 </kbd>
@@ -125,13 +125,22 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
         <div className="flex items-center gap-1.5 sm:gap-2 pr-3 sm:pr-4 md:pr-6 shrink-0">
           <Button
             variant="outline"
+            size="icon"
+            onClick={() => setIsCommandOpen(true)}
+            aria-label="Search items and collections"
+            className="sm:hidden h-8 w-8 rounded-md border-border/80 bg-background text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 cursor-pointer"
+          >
+            <Search className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="outline"
             size="sm"
             onClick={() => setIsCreateCollectionOpen(true)}
             aria-label="New Collection"
-            className="inline-flex h-8 sm:h-9 gap-1.5 rounded-md border-border/80 bg-background px-2 sm:px-3 text-xs sm:text-sm font-normal text-foreground hover:bg-muted shrink-0 cursor-pointer"
+            className="inline-flex h-8 sm:h-9 gap-1.5 rounded-md border-border/80 bg-background px-2 lg:px-3 text-xs sm:text-sm font-normal text-foreground hover:bg-muted shrink-0 cursor-pointer"
           >
             <FolderPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">New Collection</span>
+            <span className="hidden lg:inline">New Collection</span>
           </Button>
           <Button
             variant="default"
@@ -140,8 +149,8 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
             className="h-8 sm:h-9 gap-1 sm:gap-1.5 rounded-md bg-white text-black px-2.5 sm:px-3 text-xs sm:text-sm font-medium hover:bg-neutral-200 shrink-0 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden xs:inline">New Item</span>
-            <span className="xs:hidden">New</span>
+            <span className="hidden sm:inline">New Item</span>
+            <span className="sm:hidden">New</span>
           </Button>
         </div>
       </header>
