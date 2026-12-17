@@ -161,8 +161,7 @@ export function ItemCard({ item }: ItemCardProps) {
 
   return (
     <div
-      onClick={handleCardClick}
-      className="group relative flex flex-col justify-between gap-3 rounded-xl border border-border/80 border-l-2 bg-card/60 p-4 backdrop-blur transition-all duration-200 hover:border-border hover:bg-card/90 cursor-pointer"
+      className="group relative flex flex-col justify-between gap-3 rounded-xl border border-border/80 border-l-2 bg-card/60 p-4 backdrop-blur transition-all duration-200 hover:border-border hover:bg-card/90"
       style={{ borderLeftColor: itemType.color || "#3b82f6" }}
     >
       {/* Main info area: Type Icon + Title, Description, Tags */}
@@ -177,13 +176,22 @@ export function ItemCard({ item }: ItemCardProps) {
 
         {/* Info Area */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-sm sm:text-base text-foreground group-hover:text-primary transition-colors line-clamp-1">
-              {item.title}
-            </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              onClick={handleCardClick}
+              className="min-w-0 text-left cursor-pointer after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
+            >
+              <span className="block min-w-0 truncate font-medium text-sm sm:text-base text-foreground group-hover:text-primary transition-colors">
+                {item.title}
+              </span>
+            </button>
 
             {item.isPinned && (
-              <Pin className="h-3.5 w-3.5 text-muted-foreground rotate-45 shrink-0" />
+              <Pin
+                className="h-3.5 w-3.5 text-muted-foreground rotate-45 shrink-0"
+                aria-label="Pinned"
+              />
             )}
           </div>
 
@@ -195,19 +203,20 @@ export function ItemCard({ item }: ItemCardProps) {
 
           {/* Tags & Metadata */}
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
+            {item.language && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-mono font-medium text-primary">
+                <Code className="h-3 w-3 shrink-0" aria-hidden="true" />
+                {item.language}
+              </span>
+            )}
             {item.tags.map((tag) => (
               <span
                 key={tag}
                 className="inline-flex items-center rounded-md bg-muted/80 px-2 py-0.5 text-[11px] font-normal text-muted-foreground"
               >
-                {tag}
+                #{tag}
               </span>
             ))}
-            {item.language && (
-              <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-mono text-primary/80">
-                {item.language}
-              </span>
-            )}
             {item.fileSize && (
               <span className="inline-flex items-center rounded-md bg-muted/80 px-2 py-0.5 text-[11px] font-mono text-muted-foreground">
                 {formatFileSize(item.fileSize)}
@@ -232,14 +241,14 @@ export function ItemCard({ item }: ItemCardProps) {
 
       {/* Bottom action row: Date and Quick Actions */}
       <div
-        className="flex items-center justify-between shrink-0"
+        className="relative z-10 flex items-center justify-between shrink-0"
         onClick={(e) => e.stopPropagation()}
       >
         <span className="text-xs text-muted-foreground font-mono">
           {formatDate(item.createdAt)}
         </span>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 -my-2 -mr-2">
           {/* Favorite Button */}
           <Button
             type="button"
@@ -253,7 +262,7 @@ export function ItemCard({ item }: ItemCardProps) {
             }
             title={isFavorite ? "Remove from favorites" : "Add to favorites"}
             className={cn(
-              "h-8 w-8 cursor-pointer transition-opacity",
+              "h-11 w-11 cursor-pointer transition-opacity",
               isFavorite
                 ? "text-amber-400 hover:text-amber-300 opacity-100"
                 : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
@@ -272,7 +281,7 @@ export function ItemCard({ item }: ItemCardProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-foreground opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
+              className="h-11 w-11 text-muted-foreground hover:text-foreground opacity-80 group-hover:opacity-100 transition-opacity cursor-pointer"
               onClick={handleCopy}
               title={copied ? "Copied!" : "Copy"}
               aria-label="Copy item content"
@@ -292,7 +301,7 @@ export function ItemCard({ item }: ItemCardProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="h-11 w-11 text-muted-foreground hover:text-foreground cursor-pointer"
                   aria-label="Item actions"
                 />
               }

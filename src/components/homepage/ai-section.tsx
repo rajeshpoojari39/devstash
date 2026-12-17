@@ -61,7 +61,7 @@ export function AiSection() {
               </span>
             </div>
 
-            <pre className="overflow-x-auto p-5 font-mono text-[0.82rem] leading-[1.65] text-slate-200">
+            <pre className="overflow-x-auto p-4 font-mono text-[0.75rem] leading-[1.65] text-slate-200 sm:p-5 sm:text-[0.8rem]">
               <code>
                 <span className="text-purple-400">export async function</span>{" "}
                 <span className="text-blue-400">checkRateLimit</span>(ip:{" "}
@@ -75,12 +75,15 @@ export function AiSection() {
                 <span className="text-blue-400">limit</span>(key);{"\n  "}
                 <span className="text-purple-400">if</span> (!success) {"{\n    "}
                 <span className="text-purple-400">return</span> Response.
-                <span className="text-blue-400">json</span>({"{"} error:{" "}
+                <span className="text-blue-400">json</span>(
+                {"\n      { error: "}
                 <span className="text-emerald-400">
                   &quot;Too many requests&quot;
-                </span>{" "}
-                {"}"}, {"{"} status: <span className="text-amber-400">429</span>{" "}
-                {"}"});{"\n  }\n  "}
+                </span>
+                {" },\n      { status: "}
+                <span className="text-amber-400">429</span>
+                {" }\n    );"}
+                {"\n  }\n  "}
                 <span className="text-purple-400">return</span>{" "}
                 <span className="text-purple-400">null</span>;{"\n}"}
               </code>

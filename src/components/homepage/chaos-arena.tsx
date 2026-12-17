@@ -214,12 +214,62 @@ export function ChaosArena() {
         };
       });
 
+    function separateNodes(passes = 1) {
+      const padding = 8;
+      for (let pass = 0; pass < passes; pass++) {
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const a = nodes[i];
+            const b = nodes[j];
+            const cxA = a.x + a.width / 2;
+            const cyA = a.y + a.height / 2;
+            const cxB = b.x + b.width / 2;
+            const cyB = b.y + b.height / 2;
+            const dx = cxB - cxA;
+            const dy = cyB - cyA;
+            const overlapX = (a.width + b.width) / 2 + padding - Math.abs(dx);
+            const overlapY = (a.height + b.height) / 2 + padding - Math.abs(dy);
+
+            if (overlapX > 0 && overlapY > 0) {
+              if (overlapX < overlapY) {
+                const sign = dx >= 0 ? 1 : -1;
+                const shift = overlapX / 2;
+                a.x -= sign * shift;
+                b.x += sign * shift;
+                if (passes === 1) {
+                  const avgVx = (a.vx + b.vx) / 2;
+                  a.vx = avgVx - sign * Math.max(0.25, Math.abs(a.vx - avgVx));
+                  b.vx = avgVx + sign * Math.max(0.25, Math.abs(b.vx - avgVx));
+                }
+              } else {
+                const sign = dy >= 0 ? 1 : -1;
+                const shift = overlapY / 2;
+                a.y -= sign * shift;
+                b.y += sign * shift;
+                if (passes === 1) {
+                  const avgVy = (a.vy + b.vy) / 2;
+                  a.vy = avgVy - sign * Math.max(0.25, Math.abs(a.vy - avgVy));
+                  b.vy = avgVy + sign * Math.max(0.25, Math.abs(b.vy - avgVy));
+                }
+              }
+
+              a.x = Math.min(Math.max(0, a.x), Math.max(0, arenaWidth - a.width));
+              a.y = Math.min(Math.max(0, a.y), Math.max(0, arenaHeight - a.height));
+              b.x = Math.min(Math.max(0, b.x), Math.max(0, arenaWidth - b.width));
+              b.y = Math.min(Math.max(0, b.y), Math.max(0, arenaHeight - b.height));
+            }
+          }
+        }
+      }
+    }
+
     function renderNode(node: PhysicsNode, scale = 1) {
       node.el.style.transform = `translate3d(${node.x.toFixed(1)}px, ${node.y.toFixed(
         1
       )}px, 0) rotate(${node.rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
     }
 
+    separateNodes(4);
     nodes.forEach((node) => renderNode(node, 1));
 
     function step() {
@@ -279,8 +329,12 @@ export function ChaosArena() {
         }
 
         node.pulsePhase += node.pulseSpeed;
-        const scale = 1 + Math.sin(node.pulsePhase) * 0.045;
+      }
 
+      separateNodes(1);
+
+      for (const node of nodes) {
+        const scale = 1 + Math.sin(node.pulsePhase) * 0.045;
         renderNode(node, scale);
       }
 
@@ -309,8 +363,9 @@ export function ChaosArena() {
         nodes.forEach((node) => {
           node.x = Math.min(node.x, Math.max(0, arenaWidth - node.width));
           node.y = Math.min(node.y, Math.max(0, arenaHeight - node.height));
-          renderNode(node, 1);
         });
+        separateNodes(4);
+        nodes.forEach((node) => renderNode(node, 1));
       });
       ro.observe(arena);
     }
@@ -362,7 +417,7 @@ export function ChaosArena() {
               ? "Play floating icons animation"
               : "Pause floating icons animation"
           }
-          className="cursor-pointer rounded-full border border-border/80 bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+          className="min-h-11 min-w-11 cursor-pointer rounded-full border border-border/80 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
         >
           {isPaused ? "Play" : "Pause"}
         </button>

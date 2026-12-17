@@ -619,7 +619,7 @@ export function SidebarContent({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
                     aria-label="Open user menu"
                   >
                     <MoreVertical className="h-4 w-4" />

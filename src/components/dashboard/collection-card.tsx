@@ -163,7 +163,7 @@ export function CollectionCard({
 
   return (
     <div
-      className={`group relative flex flex-col justify-between rounded-xl border ${selectedBorder} bg-card/60 p-4.5 backdrop-blur transition-all duration-200 hover:bg-card/90 hover:shadow-md cursor-pointer`}
+      className={`group relative flex flex-col justify-between rounded-xl border ${selectedBorder} bg-card/60 p-4.5 backdrop-blur transition-all duration-200 hover:bg-card/90 hover:shadow-md`}
     >
       <div>
         {/* Header: Title, Favorite Star, and 3-dots Menu */}
@@ -178,7 +178,7 @@ export function CollectionCard({
           </Link>
 
           <div
-            className="relative z-10 flex items-center gap-0.5 shrink-0"
+            className="relative z-10 flex items-center gap-0.5 -my-2 -mr-2 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
             <Button
@@ -193,7 +193,7 @@ export function CollectionCard({
               }
               title={isFavorite ? "Remove from favorites" : "Add to favorites"}
               className={cn(
-                "h-7 w-7 shrink-0 cursor-pointer transition-opacity",
+                "h-11 w-11 shrink-0 cursor-pointer transition-opacity",
                 isFavorite
                   ? "text-amber-400 hover:text-amber-300 opacity-100"
                   : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
@@ -213,7 +213,7 @@ export function CollectionCard({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground -mr-1 shrink-0 cursor-pointer"
+                    className="h-11 w-11 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
                     aria-label="Collection actions"
                   />
                 }

@@ -65,9 +65,9 @@ export function DashboardPreview() {
                 >
                   {card.badge}
                 </span>
-                <h3 className="truncate text-[0.78rem] font-semibold text-foreground">
+                <p className="truncate text-[0.78rem] font-semibold text-foreground">
                   {card.title}
-                </h3>
+                </p>
                 {card.isCode ? (
                   <code className="truncate font-mono text-[0.68rem] text-slate-300">
                     {card.preview}

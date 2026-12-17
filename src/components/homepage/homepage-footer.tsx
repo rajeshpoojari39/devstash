@@ -24,9 +24,9 @@ export function HomepageFooter() {
 
         {FOOTER_COLUMNS.map((col) => (
           <div key={col.heading}>
-            <h4 className="mb-3.5 text-[0.85rem] font-semibold tracking-[0.06em] text-foreground uppercase">
+            <h3 className="mb-3.5 text-[0.85rem] font-semibold tracking-[0.06em] text-foreground uppercase">
               {col.heading}
-            </h4>
+            </h3>
             <ul className="grid gap-2">
               {col.links.map((item) => (
                 <li key={item.label}>
@@ -39,6 +39,13 @@ export function HomepageFooter() {
                     >
                       {item.label}
                     </a>
+                  ) : item.href.startsWith("/") ? (
+                    <Link
+                      href={item.href}
+                      className="text-[0.88rem] text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {item.label}
+                    </Link>
                   ) : (
                     <a
                       href={item.href}

@@ -67,7 +67,7 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-11 w-11 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
               onClick={toggleSidebar}
               aria-label="Toggle sidebar"
             >
@@ -80,7 +80,7 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              className="h-11 w-11 rounded-md text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
               onClick={toggleMobileOpen}
               aria-label="Open navigation menu"
             >
@@ -128,7 +128,7 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
             size="icon"
             onClick={() => setIsCommandOpen(true)}
             aria-label="Search items and collections"
-            className="sm:hidden h-8 w-8 rounded-md border-border/80 bg-background text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 cursor-pointer"
+            className="sm:hidden h-11 w-11 rounded-md border-border/80 bg-background text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 cursor-pointer"
           >
             <Search className="h-3.5 w-3.5" />
           </Button>

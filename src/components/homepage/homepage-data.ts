@@ -202,18 +202,17 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     ],
   },
   {
-    heading: "Resources",
+    heading: "Get Started",
     links: [
-      { label: "Documentation", href: "#features" },
-      { label: "Changelog", href: "#ai" },
-      { label: "GitHub", href: "https://github.com", external: true },
+      { label: "Create Account", href: "/register" },
+      { label: "Sign In", href: "/sign-in" },
+      { label: "Dashboard", href: "/dashboard" },
     ],
   },
   {
-    heading: "Legal",
+    heading: "Community",
     links: [
-      { label: "Privacy Policy", href: "#pricing" },
-      { label: "Terms of Service", href: "#pricing" },
+      { label: "GitHub", href: "https://github.com", external: true },
     ],
   },
 ];
