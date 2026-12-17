@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevStash — Stop Losing Your Developer Knowledge</title>
+    <meta
+      name="description"
+      content="A unified developer knowledge hub for code snippets, AI prompts, terminal commands, notes, files, images, and links."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Fixed Top Navigation -->
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="#" class="brand-logo" aria-label="DevStash Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" fill="currentColor" fill-opacity="0.25" />
+              <polyline points="2 12 12 17 22 12" />
+              <polyline points="2 17 12 22 22 17" />
+            </svg>
+          </span>
+          <span class="brand-name">DevStash</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#ai">AI</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <a href="#pricing" class="btn btn-ghost">Sign In</a>
+          <a href="#cta" class="btn btn-primary">Get Started</a>
+        </div>
+
+        <button
+          class="menu-toggle"
+          type="button"
+          popovertarget="mobile-menu"
+          popovertargetaction="toggle"
+          aria-controls="mobile-menu"
+          aria-label="Toggle navigation menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <div id="mobile-menu" class="mobile-menu" popover="auto">
+          <nav aria-label="Mobile Navigation">
+            <ul class="mobile-nav-links">
+              <li><a href="#features">Features</a></li>
+              <li><a href="#ai">AI Features</a></li>
+              <li><a href="#pricing">Pricing</a></li>
+            </ul>
+            <div class="mobile-nav-actions">
+              <a href="#pricing" class="btn btn-ghost btn-full">Sign In</a>
+              <a href="#cta" class="btn btn-primary btn-full">Get Started</a>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="container">
+          <div class="hero-copy reveal">
+            <div class="hero-pill">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Built for modern developers &amp; AI workflows</span>
+            </div>
+            <h1 id="hero-heading" class="hero-title">
+              Stop Losing Your <span class="gradient-text">Developer Knowledge</span>
+            </h1>
+            <p class="hero-subtitle">
+              Your code snippets, AI prompts, terminal commands, notes, files, images, and links are scattered across a dozen tabs and tools. Bring them all into one fast, searchable hub.
+            </p>
+            <div class="hero-ctas">
+              <a href="#pricing" class="btn btn-primary btn-lg">Get Started Free</a>
+              <a href="#features" class="btn btn-outline btn-lg">Explore Features</a>
+            </div>
+          </div>
+
+          <!-- Chaos to Order Visual -->
+          <div class="chaos-to-order reveal" aria-label="Visual comparison showing scattered tools transforming into an organized DevStash dashboard">
+            <!-- Left: Chaos Container -->
+            <div class="visual-panel chaos-panel">
+              <div class="panel-header">
+                <span class="panel-label">Your knowledge today...</span>
+                <button
+                  type="button"
+                  id="chaos-pause-btn"
+                  class="motion-toggle-btn"
+                  aria-label="Pause floating icons animation"
+                >
+                  Pause
+                </button>
+              </div>
+              <div class="chaos-arena" id="chaos-arena">
+                <!-- 8 Floating Icons -->
+                <div class="chaos-icon" data-label="Notion" title="Notion" style="--icon-accent: #e2e8f0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 5.5L15.5 4l4.5 2v13l-11.5 1.5L4 18.5V5.5z" />
+                    <path d="M9 9v7l5-6.5V16" />
+                  </svg>
+                  <span>Notion</span>
+                </div>
+
+                <div class="chaos-icon" data-label="GitHub" title="GitHub" style="--icon-accent: #f8fafc">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                  </svg>
+                  <span>GitHub</span>
+                </div>
+
+                <div class="chaos-icon" data-label="Slack" title="Slack" style="--icon-accent: #ec4899">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="13" y="2" width="3" height="8" rx="1.5" />
+                    <path d="M19 8.5V10h1.5A1.5 1.5 0 1 0 19 8.5" />
+                    <rect x="8" y="14" width="3" height="8" rx="1.5" />
+                    <path d="M5 15.5V14H3.5A1.5 1.5 0 1 0 5 15.5" />
+                    <rect x="14" y="13" width="8" height="3" rx="1.5" />
+                    <path d="M15.5 19H14v1.5a1.5 1.5 0 1 0 1.5-1.5" />
+                    <rect x="2" y="8" width="8" height="3" rx="1.5" />
+                    <path d="M8.5 5H10V3.5A1.5 1.5 0 1 0 8.5 5" />
+                  </svg>
+                  <span>Slack</span>
+                </div>
+
+                <div class="chaos-icon" data-label="VS Code" title="VS Code" style="--icon-accent: #3b82f6">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16.5 3.5L21 5.7v12.6l-4.5 2.2L6.8 11.2 4 13.4 2.5 12l4-3.2L16.5 3.5z" />
+                    <path d="M16.5 3.5v17" />
+                    <path d="M6.8 12.8L4 10.6 2.5 12" />
+                  </svg>
+                  <span>VS Code</span>
+                </div>
+
+                <div class="chaos-icon" data-label="Browser Tabs" title="Browser Tabs" style="--icon-accent: #6366f1">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M3 9h18" />
+                    <path d="M9 4v5" />
+                    <path d="M15 4v5" />
+                  </svg>
+                  <span>47 Tabs</span>
+                </div>
+
+                <div class="chaos-icon" data-label="Terminal" title="Terminal" style="--icon-accent: #06b6d4">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                  <span>Terminal</span>
+                </div>
+
+                <div class="chaos-icon" data-label="Text File" title="Text File" style="--icon-accent: #64748b">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                  </svg>
+                  <span>notes.txt</span>
+                </div>
+
+                <div class="chaos-icon" data-label="Bookmarks" title="Bookmarks" style="--icon-accent: #f59e0b">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <span>Bookmarks</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Center: Transform Arrow -->
+            <div class="transform-arrow" aria-hidden="true">
+              <div class="arrow-circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Right: Dashboard Preview -->
+            <div class="visual-panel dashboard-panel">
+              <div class="panel-header">
+                <span class="panel-label panel-label-accent">...with DevStash</span>
+                <span class="window-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </span>
+              </div>
+              <div class="dash-mockup">
+                <aside class="dash-sidebar" aria-label="Mockup sidebar">
+                  <div class="dash-search">⌘K Search...</div>
+                  <div class="dash-nav-group">
+                    <span class="dash-nav-title">Types</span>
+                    <div class="dash-nav-item active">
+                      <span class="type-dot" style="background: var(--color-snippet)"></span>
+                      <span>Snippets</span>
+                      <span class="dash-count">24</span>
+                    </div>
+                    <div class="dash-nav-item">
+                      <span class="type-dot" style="background: var(--color-prompt)"></span>
+                      <span>Prompts</span>
+                      <span class="dash-count">12</span>
+                    </div>
+                    <div class="dash-nav-item">
+                      <span class="type-dot" style="background: var(--color-command)"></span>
+                      <span>Commands</span>
+                      <span class="dash-count">18</span>
+                    </div>
+                    <div class="dash-nav-item">
+                      <span class="type-dot" style="background: var(--color-note)"></span>
+                      <span>Notes</span>
+                      <span class="dash-count">9</span>
+                    </div>
+                    <div class="dash-nav-item">
+                      <span class="type-dot" style="background: var(--color-file)"></span>
+                      <span>Files</span>
+                      <span class="dash-count">6</span>
+                    </div>
+                    <div class="dash-nav-item">
+                      <span class="type-dot" style="background: var(--color-image)"></span>
+                      <span>Images</span>
+                      <span class="dash-count">8</span>
+                    </div>
+                    <div class="dash-nav-item">
+                      <span class="type-dot" style="background: var(--color-url)"></span>
+                      <span>Links</span>
+                      <span class="dash-count">15</span>
+                    </div>
+                  </div>
+                </aside>
+
+                <div class="dash-main">
+                  <div class="dash-cards-grid">
+                    <article class="mini-card" style="--card-accent: var(--color-snippet)">
+                      <span class="mini-badge">Snippet</span>
+                      <h3>useDebounce Hook</h3>
+                      <code>const debounced = useDebounce(q, 300)</code>
+                    </article>
+                    <article class="mini-card" style="--card-accent: var(--color-prompt)">
+                      <span class="mini-badge">Prompt</span>
+                      <h3>PR Security Audit</h3>
+                      <p>Review diff for auth &amp; XSS risks...</p>
+                    </article>
+                    <article class="mini-card" style="--card-accent: var(--color-command)">
+                      <span class="mini-badge">Command</span>
+                      <h3>Kill Port 3000</h3>
+                      <code>lsof -ti:3000 | xargs kill -9</code>
+                    </article>
+                    <article class="mini-card" style="--card-accent: var(--color-note)">
+                      <span class="mini-badge">Note</span>
+                      <h3>Postgres Indexing</h3>
+                      <p>Composite index order matters for...</p>
+                    </article>
+                    <article class="mini-card" style="--card-accent: var(--color-image)">
+                      <span class="mini-badge">Image</span>
+                      <h3>Auth Flow Diagram</h3>
+                      <p>architecture-v2.png · 420 KB</p>
+                    </article>
+                    <article class="mini-card" style="--card-accent: var(--color-url)">
+                      <span class="mini-badge">URL</span>
+                      <h3>Tailwind v4 Docs</h3>
+                      <p>tailwindcss.com/docs/v4</p>
+                    </article>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section -->
+      <section id="features" class="section" aria-labelledby="features-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <span class="section-eyebrow">Everything in One Place</span>
+            <h2 id="features-heading" class="section-title">Built for Every Artifact You Ship</h2>
+            <p class="section-subtitle">
+              Color-coded item types, instant keyboard-first search, and flexible collections keep your daily engineering workflow effortless.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card reveal" style="--card-accent: var(--color-snippet)">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+              </div>
+              <h3>Code Snippets</h3>
+              <p>Save reusable TypeScript, SQL, CSS, and React patterns with syntax highlighting and one-click copy.</p>
+            </article>
+
+            <article class="feature-card reveal" style="--card-accent: var(--color-prompt)">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2z" />
+                </svg>
+              </div>
+              <h3>AI Prompts</h3>
+              <p>Version, refine, and organize your best system prompts, refactoring templates, and agent instructions.</p>
+            </article>
+
+            <article class="feature-card reveal" style="--card-accent: var(--color-url)">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </div>
+              <h3>Instant Search</h3>
+              <p>Hit ⌘K anywhere to filter across titles, code bodies, tags, and URLs in milliseconds.</p>
+            </article>
+
+            <article class="feature-card reveal" style="--card-accent: var(--color-command)">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+              <h3>Commands</h3>
+              <p>Never google that obscure Docker, Git rebase, or ffmpeg one-liner again. Keep CLI recipes ready.</p>
+            </article>
+
+            <article class="feature-card reveal" style="--card-accent: var(--color-file)">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+              </div>
+              <h3>Files &amp; Docs</h3>
+              <p>Attach architecture diagrams, config files, PDFs, and Markdown notes right alongside your code.</p>
+            </article>
+
+            <article class="feature-card reveal" style="--card-accent: var(--color-note)">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <h3>Collections</h3>
+              <p>Group mixed item types by project, stack, or incident playbook—snippets, links, and commands together.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Section -->
+      <section id="ai" class="section section-tinted" aria-labelledby="ai-heading">
+        <div class="container ai-grid">
+          <div class="ai-copy reveal">
+            <span class="pro-badge">Pro Feature</span>
+            <h2 id="ai-heading" class="section-title">Zero-Effort Organization with AI</h2>
+            <p class="section-subtitle">
+              Paste a snippet or drop a prompt—DevStash AI automatically classifies, tags, and summarizes your knowledge so you can get back to shipping.
+            </p>
+            <ul class="ai-checklist">
+              <li>
+                <span class="check-icon" aria-hidden="true">✓</span>
+                <span><strong>Auto-Generated Tags</strong> from language, framework, and intent</span>
+              </li>
+              <li>
+                <span class="check-icon" aria-hidden="true">✓</span>
+                <span><strong>One-Click Summaries</strong> for dense code blocks and docs</span>
+              </li>
+              <li>
+                <span class="check-icon" aria-hidden="true">✓</span>
+                <span><strong>Code Explanation</strong> in plain English inside the drawer</span>
+              </li>
+              <li>
+                <span class="check-icon" aria-hidden="true">✓</span>
+                <span><strong>Prompt Optimizer</strong> to sharpen LLM instructions</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="ai-demo reveal">
+            <div class="editor-window">
+              <div class="editor-header">
+                <span class="window-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </span>
+                <span class="editor-filename">rate-limit.ts</span>
+                <span class="editor-lang">TypeScript</span>
+              </div>
+              <pre class="editor-code"><code><span class="tok-kw">export async function</span> <span class="tok-fn">checkRateLimit</span>(ip: <span class="tok-type">string</span>) {
+  <span class="tok-kw">const</span> key = <span class="tok-str">`ratelimit:</span>${ip}<span class="tok-str">`</span>;
+  <span class="tok-kw">const</span> { success, reset } = <span class="tok-kw">await</span> ratelimit.<span class="tok-fn">limit</span>(key);
+  <span class="tok-kw">if</span> (!success) {
+    <span class="tok-kw">return</span> Response.<span class="tok-fn">json</span>({ error: <span class="tok-str">"Too many requests"</span> }, { status: <span class="tok-num">429</span> });
+  }
+  <span class="tok-kw">return</span> <span class="tok-kw">null</span>;
+}</code></pre>
+              <div class="ai-tags-bar">
+                <div class="ai-tags-label">
+                  <span class="sparkle" aria-hidden="true">✦</span>
+                  <span>AI Generated Tags</span>
+                </div>
+                <div class="ai-tags-list">
+                  <span class="ai-tag">#typescript</span>
+                  <span class="ai-tag">#rate-limiting</span>
+                  <span class="ai-tag">#security</span>
+                  <span class="ai-tag">#nextjs-api</span>
+                  <span class="ai-tag">#upstash</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Section -->
+      <section id="pricing" class="section" aria-labelledby="pricing-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <span class="section-eyebrow">Simple Pricing</span>
+            <h2 id="pricing-heading" class="section-title">Start Free, Upgrade When You Scale</h2>
+            <p class="section-subtitle">
+              Everything you need to organize your personal stash for free, or unlock unlimited storage and AI superpowers.
+            </p>
+
+            <div class="billing-toggle-wrap">
+              <span class="billing-label" id="label-monthly">Monthly</span>
+              <label class="switch-control">
+                <input
+                  type="checkbox"
+                  id="billing-toggle"
+                  switch
+                  aria-label="Toggle yearly billing"
+                />
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <span class="billing-label" id="label-yearly">
+                Yearly <span class="save-pill">Save 25%</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="pricing-grid">
+            <!-- Free Plan -->
+            <article class="pricing-card reveal">
+              <div class="pricing-header">
+                <h3>Free</h3>
+                <p>For solo developers getting organized.</p>
+                <div class="price-row">
+                  <span class="price-amount">$0</span>
+                  <span class="price-period">/ forever</span>
+                </div>
+              </div>
+              <ul class="pricing-features">
+                <li><span class="check-icon" aria-hidden="true">✓</span> Up to 50 items</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> Up to 3 collections</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> Snippets, prompts, commands, notes &amp; links</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> Instant ⌘K search</li>
+              </ul>
+              <a href="#cta" class="btn btn-outline btn-full">Get Started Free</a>
+            </article>
+
+            <!-- Pro Plan -->
+            <article class="pricing-card pricing-card-pro reveal">
+              <span class="popular-badge">Most Popular</span>
+              <div class="pricing-header">
+                <h3>Pro</h3>
+                <p>Unlimited knowledge &amp; AI superpowers.</p>
+                <div class="price-row">
+                  <span class="price-amount" id="pro-price">$8</span>
+                  <span class="price-period" id="pro-period">/ month</span>
+                </div>
+                <p class="price-subnote" id="pro-subnote">Billed monthly · Cancel anytime</p>
+              </div>
+              <ul class="pricing-features">
+                <li><span class="check-icon" aria-hidden="true">✓</span> <strong>Unlimited</strong> items &amp; collections</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> File &amp; image uploads (Cloudflare R2)</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> AI auto-tagging &amp; summaries</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> Code explanation &amp; prompt optimizer</li>
+                <li><span class="check-icon" aria-hidden="true">✓</span> Priority support</li>
+              </ul>
+              <a href="#cta" class="btn btn-primary btn-full">Upgrade to Pro</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA Section -->
+      <section id="cta" class="section cta-section" aria-labelledby="cta-heading">
+        <div class="container">
+          <div class="cta-box reveal">
+            <h2 id="cta-heading" class="section-title">Ready to Organize Your Knowledge?</h2>
+            <p class="section-subtitle">
+              Join developers replacing messy bookmarks, scattered sticky notes, and lost terminal history with DevStash.
+            </p>
+            <div class="hero-ctas">
+              <a href="#pricing" class="btn btn-primary btn-lg">Create Free Account</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-brand">
+          <a href="#" class="brand-logo">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" fill="currentColor" fill-opacity="0.25" />
+                <polyline points="2 12 12 17 22 12" />
+                <polyline points="2 17 12 22 22 17" />
+              </svg>
+            </span>
+            <span class="brand-name">DevStash</span>
+          </a>
+          <p class="footer-tagline">
+            Your developer knowledge hub for snippets, prompts, commands, notes, files, images, and links.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#ai">AI Capabilities</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="#features">Documentation</a></li>
+            <li><a href="#ai">Changelog</a></li>
+            <li><a href="#cta">GitHub</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="container footer-bottom">
+        <p>&copy; <span id="copyright-year">2026</span> DevStash. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

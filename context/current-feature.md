@@ -1,16 +1,35 @@
-# Current Feature
+# Current Feature: Homepage Mockup
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Create a static marketing homepage prototype for DevStash at `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`)
+- Build fixed top navigation with logo, "Features" / "Pricing" links, and Sign In / Get Started buttons, increasing opacity on scroll
+- Build hero text ("Stop Losing Your Developer Knowledge" with gradient text, subheadline, CTAs) and "chaos to order" visual:
+  - Left Chaos Container ("Your knowledge today...") with 8 animated icons (Notion, GitHub, Slack, VS Code, Browser tabs, Terminal, Text file, Bookmark) using `requestAnimationFrame` for drifting, wall bouncing, subtle rotation/scale pulsing, and cursor repulsion
+  - Center pulsing Transform Arrow (CSS pulse animation, rotates 90° to point down on mobile)
+  - Right Dashboard Preview ("...with DevStash") with sidebar nav items and item cards using colored top borders
+- Build Features section with 6 cards (Code Snippets, AI Prompts, Instant Search, Commands, Files & Docs, Collections) using item type accent colors
+- Build AI Section with 2 columns: "Pro Feature" badge + AI capabilities checklist on the left, code editor mockup with "AI Generated Tags" demo on the right
+- Build Pricing section comparing Free (\$0, 50 items, 3 collections) vs Pro (\$8/mo, unlimited, AI features, "Most Popular" badge) with a toggle for the yearly \$72 option
+- Build CTA section ("Ready to Organize Your Knowledge?") and Footer with logo, link columns, and current year copyright
+- Add scroll fade-in animations and responsive mobile layout (vertical stacking, single-column grids)
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec Reference:** [context/features/homepage-mockup-spec.md](./features/homepage-mockup-spec.md)
+- **Output Directory:** `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`)
+- **Color Palette (Dark Theme + Item Type Accents):**
+  - Snippet: `#3b82f6` (Blue)
+  - Prompt: `#f59e0b` (Amber)
+  - Command: `#06b6d4` (Cyan)
+  - Note: `#22c55e` (Green)
+  - File: `#64748b` (Slate)
+  - Image: `#ec4899` (Pink)
+  - URL: `#6366f1` (Indigo)
 
 ## History
 
