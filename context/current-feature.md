@@ -1,16 +1,24 @@
-# Current Feature
+# Current Feature: DevStash Homepage
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Replace the temporary redirect in `src/app/page.tsx` with the DevStash marketing homepage, porting the layout, visual design, and interactive features from `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`) into the Next.js 16 App Router application.
+- Keep `src/app/page.tsx` as a Server Component checking auth state via `auth()` from `@/auth` (`isAuthenticated = !!session?.user`) and composing focused modules under `src/components/homepage/`.
+- Build Server Components: `HeroSection.tsx`, `DashboardPreview.tsx`, `FeaturesSection.tsx`, `AiSection.tsx`, `CtaSection.tsx`, and `HomepageFooter.tsx`.
+- Build Client Components (`"use client"`): `HomepageNavbar.tsx` (scroll backdrop, desktop/mobile nav with ShadCN `Sheet`), `ChaosArena.tsx` (8 floating tool icons, `requestAnimationFrame` physics, `ResizeObserver`, `prefers-reduced-motion`, Pause/Play toggle), `PricingSection.tsx` (Monthly `$8/month` vs Yearly `$72/year` toggle, Free & Pro cards), and `ScrollReveal.tsx` (optional `IntersectionObserver` fade-in).
+- Ensure all interactive links and CTAs point to real application routes or valid section anchors (auth-aware `/dashboard`, `/sign-in`, `/register`, `/register?plan=pro`, `/settings`, `#features`, `#ai`, `#pricing`, etc.) with no broken 404s or dead placeholders.
+- Verify with `npm run lint`, `npm run build`, responsive desktop/mobile layout checks, and interactive control checks.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec File**: `context/features/homepage-spec.md`
+- **Prototype Reference**: `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`)
+- **Styling & UI**: Use Tailwind CSS v4 utilities and existing CSS variables in `src/app/globals.css`. Reuse `DevStashLogo` from `@/components/brand/logo`, ShadCN `Button`, `Card`, `Badge`, `Sheet` from `@/components/ui/`, and `lucide-react` icons (inline SVGs only for brand logos not in `lucide-react`: Notion, GitHub, Slack, VS Code).
+- **DRY & Testing**: Drive repeated UI blocks from typed data arrays/configs and extract shared helpers (`SectionHeader`, `CheckListItem`). Do not write unit tests for these UI components (per `GEMINI.md`).
 
 ## History
 
