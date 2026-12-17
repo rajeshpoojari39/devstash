@@ -1,25 +1,16 @@
-# Current Feature: Add Homepage Top Nav to Sign In and Sign Up Pages
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Render `HomepageNavbar` on the Sign In (`/sign-in`) and Sign Up (`/register`) pages.
-- Ensure homepage navigation links in `HomepageNavbar` (e.g., `#features`, `#ai`, `#pricing`) resolve back to the homepage (`/#...`) when clicked from `/sign-in` or `/register`.
-- Add appropriate top spacing/offset on `/sign-in` and `/register` so the fixed top navbar (`h-[4.25rem]`) does not overlap the auth form cards on mobile or desktop viewports.
-- Preserve existing auth form layout, styling, responsiveness, and mobile drawer behavior.
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Navbar Component**: `src/components/homepage/homepage-navbar.tsx` (`HomepageNavbar`, accepts `isAuthenticated: boolean`).
-- **Nav Links Data**: `src/components/homepage/homepage-data.ts` (`HOMEPAGE_NAV_LINKS`).
-- **Target Pages**:
-  - `src/app/sign-in/page.tsx`
-  - `src/app/register/page.tsx`
-- **Layout Consideration**: `HomepageNavbar` uses `fixed inset-x-0 top-0 z-50 h-[4.25rem]`. Target pages use `flex min-h-screen items-center justify-center p-4`, so adding top padding (e.g., `pt-24` or `pt-[4.25rem]`) will prevent overlap on shorter screens.
-- **Auth State**: Authenticated users visiting `/sign-in` or `/register` are redirected by `src/proxy.ts`, so `isAuthenticated={false}` (or checking session) is appropriate.
+<!-- Any extra notes -->
 
 ## History
 
@@ -430,3 +421,8 @@ In Progress
   - Added pairwise AABB collision separation (`separateNodes`) to `ChaosArena` (`src/components/homepage/chaos-arena.tsx`), wrapped the clipped `rate-limit.ts` line in `AiSection` (`src/components/homepage/ai-section.tsx`), fixed skipped heading levels in `DashboardPreview` and `HomepageFooter`, and replaced placeholder footer links with real routes/anchors (`src/components/homepage/homepage-data.ts`, `src/components/homepage/homepage-footer.tsx`).
   - Improved `ItemCard` (`src/components/dashboard/item-card.tsx`) and `CollectionCard` (`src/components/dashboard/collection-card.tsx`) accessibility and layout: added a stretched `<button>` for keyboard card activation, kept pin icons inline on truncated titles, visually separated language badges from `#tag` pills, increased icon/header/sidebar tap targets to `44x44px` (`top-bar.tsx`, `sidebar-content.tsx`), and removed the unused `"View all items"` link in `RecentItemsSection` (`src/components/dashboard/recent-items-section.tsx`).
   - Verified with `npm test` (256 passing tests), `npx tsc --noEmit`, and `npm run lint`.
+
+- **Add Homepage Top Nav to Sign In and Sign Up Pages (2026-12-17)**
+  - Updated `HomepageNavbar` (`src/components/homepage/homepage-navbar.tsx`) to make `isAuthenticated` optional (default `false`) and resolve `#` anchor links to `/#...` via Next.js `Link` so navigation works from `/sign-in` and `/register`.
+  - Integrated `HomepageNavbar` into `src/app/sign-in/page.tsx` and `src/app/register/page.tsx` with `pt-24 pb-8` spacing to prevent overlap with the fixed header, and removed the duplicate `DevStashLogo` from `SignInForm` (`src/components/auth/sign-in-form.tsx`), `RegisterForm` (`src/components/auth/register-form.tsx`), and their loading skeletons.
+  - Verified with `npm run lint`, `npm test` (256 passing tests), and `npm run build`.
