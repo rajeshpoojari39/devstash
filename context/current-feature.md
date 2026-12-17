@@ -1,35 +1,16 @@
-# Current Feature: Homepage Mockup
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Create a static marketing homepage prototype for DevStash at `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`)
-- Build fixed top navigation with logo, "Features" / "Pricing" links, and Sign In / Get Started buttons, increasing opacity on scroll
-- Build hero text ("Stop Losing Your Developer Knowledge" with gradient text, subheadline, CTAs) and "chaos to order" visual:
-  - Left Chaos Container ("Your knowledge today...") with 8 animated icons (Notion, GitHub, Slack, VS Code, Browser tabs, Terminal, Text file, Bookmark) using `requestAnimationFrame` for drifting, wall bouncing, subtle rotation/scale pulsing, and cursor repulsion
-  - Center pulsing Transform Arrow (CSS pulse animation, rotates 90° to point down on mobile)
-  - Right Dashboard Preview ("...with DevStash") with sidebar nav items and item cards using colored top borders
-- Build Features section with 6 cards (Code Snippets, AI Prompts, Instant Search, Commands, Files & Docs, Collections) using item type accent colors
-- Build AI Section with 2 columns: "Pro Feature" badge + AI capabilities checklist on the left, code editor mockup with "AI Generated Tags" demo on the right
-- Build Pricing section comparing Free (\$0, 50 items, 3 collections) vs Pro (\$8/mo, unlimited, AI features, "Most Popular" badge) with a toggle for the yearly \$72 option
-- Build CTA section ("Ready to Organize Your Knowledge?") and Footer with logo, link columns, and current year copyright
-- Add scroll fade-in animations and responsive mobile layout (vertical stacking, single-column grids)
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Spec Reference:** [context/features/homepage-mockup-spec.md](./features/homepage-mockup-spec.md)
-- **Output Directory:** `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`)
-- **Color Palette (Dark Theme + Item Type Accents):**
-  - Snippet: `#3b82f6` (Blue)
-  - Prompt: `#f59e0b` (Amber)
-  - Command: `#06b6d4` (Cyan)
-  - Note: `#22c55e` (Green)
-  - File: `#64748b` (Slate)
-  - Image: `#ec4899` (Pink)
-  - URL: `#6366f1` (Indigo)
+<!-- Any extra notes -->
 
 ## History
 
@@ -419,3 +400,9 @@ In Progress
   - Verified `toggleItemPin` server action (`src/actions/items.ts`) with auth/ownership checks and route revalidation, and `ItemDrawer` (`src/components/items/item-drawer.tsx`) Pin button with optimistic updates, toast notifications, `aria-pressed` / dynamic `aria-label`, and sky-blue active styling (`text-sky-400` / `fill-sky-400`).
   - Updated `getItemsByType`, `getItemsByTypePaginated`, and `getFavoriteItems` in `src/lib/db/items.ts` to sort pinned items first (`[{ isPinned: "desc" }, { createdAt: "desc" }]`), keeping `ItemCard` pin icon as a static indicator.
   - Added/updated Vitest unit tests in `src/actions/items.test.ts` and `src/lib/db/items.test.ts`, and verified with `npm run lint`, `npm test` (256 passing tests), and `npm run build`.
+
+- **Homepage Mockup (2026-12-17)**
+  - Built static marketing homepage prototype in `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`) per `context/features/homepage-mockup-spec.md`.
+  - Implemented fixed navbar with scroll opacity, hero "chaos to order" visual with 8 `requestAnimationFrame`-animated icons (drift, wall bounce, rotation/scale pulse, gentle cursor repulsion, and Pause/Play control), pulsing transform arrow, and DevStash dashboard preview.
+  - Implemented 6-card Features grid using item type accent colors, 2-column AI section with "AI Generated Tags" editor demo, Free vs Pro Pricing section with Monthly/Yearly (\$72) switch, CTA, Footer, and mobile-responsive layouts without horizontal overflow.
+  - Verified with `npm test` (256 passing tests), `npm run lint`, and `npm run build`.
