@@ -411,3 +411,8 @@ Not Started
   - Replaced the temporary `/dashboard` redirect in `src/app/page.tsx` with the Next.js 16 App Router marketing homepage ported from `prototypes/homepage/` and wired to `auth()` (`isAuthenticated = !!session?.user`) for auth-aware CTAs and navigation.
   - Built Server Components (`HeroSection`, `DashboardPreview`, `FeaturesSection`, `AiSection`, `CtaSection`, `HomepageFooter`) and Client Components (`HomepageNavbar` with ShadCN `Sheet` drawer, `ChaosArena` with `requestAnimationFrame` physics and pointer repulsion, `PricingSection` with Monthly/Yearly billing toggle, `ScrollReveal` with `IntersectionObserver`) under `src/components/homepage/` backed by typed data configs (`homepage-data.ts`) and shared helpers (`homepage-shared.tsx`).
   - Verified with `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
+
+- **Responsive Dashboard Navbar (2026-12-17)**
+  - Replaced the cramped mobile search `<Input>` in `src/components/dashboard/top-bar.tsx` with an icon-only `Search` button (`sm:hidden`, `aria-label="Search items and collections"`) that opens `CommandPalette`, keeping the full search `<Input>` for `sm:` (`640px+`).
+  - Made `"New Collection"` icon-only below `lg:` (`hidden lg:inline`), hid the `⌘K` shortcut badge below `lg:` (`hidden lg:block`), adjusted search input right padding (`pr-3 lg:pr-12`), and replaced non-standard `xs:` classes on `"New Item"` with `hidden sm:inline` / `sm:hidden`.
+  - Verified responsive layouts at `375×812`, `768×1024`, and `1280×800` via Playwright MCP, and passed `npm test` (256 tests), `npm run lint`, and `npx tsc --noEmit`.
