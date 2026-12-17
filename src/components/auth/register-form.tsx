@@ -24,7 +24,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DevStashLogo } from "@/components/brand/logo";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -152,15 +151,7 @@ export function RegisterForm() {
   if (registeredEmail) {
     return (
       <Card className="w-full max-w-md border-border/80 bg-card/95 shadow-xl backdrop-blur">
-        <CardHeader className="space-y-3 text-center pb-4">
-          <div className="flex justify-center">
-            <Link
-              href="/dashboard"
-              className="transition-transform hover:scale-105"
-            >
-              <DevStashLogo size="lg" showText={true} />
-            </Link>
-          </div>
+        <CardHeader className="text-center pb-4">
           <div>
             <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight">
               Check your inbox
@@ -257,15 +248,7 @@ export function RegisterForm() {
   // Registration Form
   return (
     <Card className="w-full max-w-md border-border/80 bg-card/95 shadow-xl backdrop-blur">
-      <CardHeader className="space-y-3 text-center pb-4">
-        <div className="flex justify-center">
-          <Link
-            href="/dashboard"
-            className="transition-transform hover:scale-105"
-          >
-            <DevStashLogo size="lg" showText={true} />
-          </Link>
-        </div>
+      <CardHeader className="text-center pb-4">
         <div>
           <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight">
             Create an account

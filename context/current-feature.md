@@ -1,16 +1,25 @@
-# Current Feature
+# Current Feature: Add Homepage Top Nav to Sign In and Sign Up Pages
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Render `HomepageNavbar` on the Sign In (`/sign-in`) and Sign Up (`/register`) pages.
+- Ensure homepage navigation links in `HomepageNavbar` (e.g., `#features`, `#ai`, `#pricing`) resolve back to the homepage (`/#...`) when clicked from `/sign-in` or `/register`.
+- Add appropriate top spacing/offset on `/sign-in` and `/register` so the fixed top navbar (`h-[4.25rem]`) does not overlap the auth form cards on mobile or desktop viewports.
+- Preserve existing auth form layout, styling, responsiveness, and mobile drawer behavior.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Navbar Component**: `src/components/homepage/homepage-navbar.tsx` (`HomepageNavbar`, accepts `isAuthenticated: boolean`).
+- **Nav Links Data**: `src/components/homepage/homepage-data.ts` (`HOMEPAGE_NAV_LINKS`).
+- **Target Pages**:
+  - `src/app/sign-in/page.tsx`
+  - `src/app/register/page.tsx`
+- **Layout Consideration**: `HomepageNavbar` uses `fixed inset-x-0 top-0 z-50 h-[4.25rem]`. Target pages use `flex min-h-screen items-center justify-center p-4`, so adding top padding (e.g., `pt-24` or `pt-[4.25rem]`) will prevent overlap on shorter screens.
+- **Auth State**: Authenticated users visiting `/sign-in` or `/register` are redirected by `src/proxy.ts`, so `isAuthenticated={false}` (or checking session) is appropriate.
 
 ## History
 

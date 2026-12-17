@@ -16,14 +16,14 @@ import { cn } from "@/lib/utils";
 import { HOMEPAGE_NAV_LINKS } from "./homepage-data";
 
 interface HomepageNavbarProps {
-  isAuthenticated: boolean;
+  isAuthenticated?: boolean;
 }
 
 /**
  * Fixed top navigation bar with scroll-reactive backdrop, desktop links,
  * auth-aware actions, and a ShadCN Sheet mobile drawer.
  */
-export function HomepageNavbar({ isAuthenticated }: HomepageNavbarProps) {
+export function HomepageNavbar({ isAuthenticated = false }: HomepageNavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -57,12 +57,12 @@ export function HomepageNavbar({ isAuthenticated }: HomepageNavbarProps) {
           <ul className="flex items-center gap-8">
             {HOMEPAGE_NAV_LINKS.map((link) => (
               <li key={link.href}>
-                <a
-                  href={link.href}
+                <Link
+                  href={link.href.startsWith("#") ? `/${link.href}` : link.href}
                   className="text-[0.925rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -121,13 +121,13 @@ export function HomepageNavbar({ isAuthenticated }: HomepageNavbarProps) {
               <ul className="grid gap-1">
                 {HOMEPAGE_NAV_LINKS.map((link) => (
                   <li key={link.href}>
-                    <a
-                      href={link.href}
+                    <Link
+                      href={link.href.startsWith("#") ? `/${link.href}` : link.href}
                       onClick={closeMobile}
                       className="block rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground"
                     >
                       {link.mobileLabel ?? link.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
