@@ -1,25 +1,16 @@
-# Current Feature: Stripe Integration Phase 1 - Core Infrastructure
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Install the `stripe` npm package in `package.json` and verify Stripe environment variables in `.env` (already templated in `.env.example`).
-- Create `src/lib/stripe.ts` with a lazy-initialized `getStripe()` singleton, `BillingInterval` type (`"monthly" | "yearly"`), `getStripePriceId(interval)`, and `getAppBaseUrl()`.
-- Create `src/lib/usage-limits.ts` enforcing Free tier limits (`FREE_TIER_LIMITS`: 50 items max, 3 collections max, `file` & `image` item types restricted to Pro) via `getUserProStatus`, `canCreateItem`, and `canCreateCollection`.
-- Update `src/types/next-auth.d.ts` and `src/auth.ts` to sync `isPro` from Prisma on every JWT validation and expose `session.user.isPro`.
-- Write comprehensive Vitest unit tests for `src/lib/usage-limits.ts` in `src/lib/usage-limits.test.ts` (mocking `@/lib/prisma`).
-- Verify with `npm test`, `npm run lint`, and `npm run build`.
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Spec Reference**: [context/features/stripe-phase-1-spec.md](file:///c:/Rajesh%20Files/Personal%20Project/devstash/context/features/stripe-phase-1-spec.md) and [docs/stripe-integration-plan.md](file:///c:/Rajesh%20Files/Personal%20Project/devstash/docs/stripe-integration-plan.md).
-- **Keep `src/auth.config.ts` Prisma-free**: `src/proxy.ts` imports `src/auth.config.ts`, so place the DB-backed `jwt` callback in `src/auth.ts` (spreading `authConfig.callbacks`).
-- **Always sync `isPro` from DB in `jwt()`**: Do not rely on `trigger === "update"` so out-of-band webhook updates are picked up on page reload without `SessionProvider` or `useSession().update()`.
-- **No Prisma migration needed**: `User.isPro`, `User.stripeCustomerId`, and `User.stripeSubscriptionId` already exist in `prisma/schema.prisma`.
-- **Scope**: Core infrastructure only (no UI or webhook endpoints in Phase 1).
+<!-- Any extra notes -->
 
 ## History
 
@@ -435,3 +426,10 @@ In Progress
   - Updated `HomepageNavbar` (`src/components/homepage/homepage-navbar.tsx`) to make `isAuthenticated` optional (default `false`) and resolve `#` anchor links to `/#...` via Next.js `Link` so navigation works from `/sign-in` and `/register`.
   - Integrated `HomepageNavbar` into `src/app/sign-in/page.tsx` and `src/app/register/page.tsx` with `pt-24 pb-8` spacing to prevent overlap with the fixed header, and removed the duplicate `DevStashLogo` from `SignInForm` (`src/components/auth/sign-in-form.tsx`), `RegisterForm` (`src/components/auth/register-form.tsx`), and their loading skeletons.
   - Verified with `npm run lint`, `npm test` (256 passing tests), and `npm run build`.
+
+- **Stripe Integration Phase 1 - Core Infrastructure (2026-12-24)**
+  - Installed `stripe` (`^23.4.0`) in `package.json` and verified Stripe environment variables in `.env` and `.env.example`.
+  - Created `src/lib/stripe.ts` with lazy-initialized `getStripe()` singleton, `BillingInterval`, `getStripePriceId(interval)`, and `getAppBaseUrl()`.
+  - Created `src/lib/usage-limits.ts` enforcing Free tier limits (`FREE_TIER_LIMITS`: 50 items max, 3 collections max, Pro-only `file` & `image` via `isProType`) with `getUserProStatus`, `canCreateItem`, and `canCreateCollection`.
+  - Updated `src/types/next-auth.d.ts` (`Session["user"].isPro`, `JWT.isPro`) and `src/auth.ts` (`callbacks.jwt` and `callbacks.session` syncing `isPro` from Prisma on every JWT validation while keeping `src/auth.config.ts` Prisma-free).
+  - Added 11 Vitest unit tests in `src/lib/usage-limits.test.ts` and verified with `npm test` (267 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
