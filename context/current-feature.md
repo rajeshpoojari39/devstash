@@ -1,16 +1,25 @@
-# Current Feature
+# Current Feature: Stripe Integration Phase 1 - Core Infrastructure
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Install the `stripe` npm package in `package.json` and verify Stripe environment variables in `.env` (already templated in `.env.example`).
+- Create `src/lib/stripe.ts` with a lazy-initialized `getStripe()` singleton, `BillingInterval` type (`"monthly" | "yearly"`), `getStripePriceId(interval)`, and `getAppBaseUrl()`.
+- Create `src/lib/usage-limits.ts` enforcing Free tier limits (`FREE_TIER_LIMITS`: 50 items max, 3 collections max, `file` & `image` item types restricted to Pro) via `getUserProStatus`, `canCreateItem`, and `canCreateCollection`.
+- Update `src/types/next-auth.d.ts` and `src/auth.ts` to sync `isPro` from Prisma on every JWT validation and expose `session.user.isPro`.
+- Write comprehensive Vitest unit tests for `src/lib/usage-limits.ts` in `src/lib/usage-limits.test.ts` (mocking `@/lib/prisma`).
+- Verify with `npm test`, `npm run lint`, and `npm run build`.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec Reference**: [context/features/stripe-phase-1-spec.md](file:///c:/Rajesh%20Files/Personal%20Project/devstash/context/features/stripe-phase-1-spec.md) and [docs/stripe-integration-plan.md](file:///c:/Rajesh%20Files/Personal%20Project/devstash/docs/stripe-integration-plan.md).
+- **Keep `src/auth.config.ts` Prisma-free**: `src/proxy.ts` imports `src/auth.config.ts`, so place the DB-backed `jwt` callback in `src/auth.ts` (spreading `authConfig.callbacks`).
+- **Always sync `isPro` from DB in `jwt()`**: Do not rely on `trigger === "update"` so out-of-band webhook updates are picked up on page reload without `SessionProvider` or `useSession().update()`.
+- **No Prisma migration needed**: `User.isPro`, `User.stripeCustomerId`, and `User.stripeSubscriptionId` already exist in `prisma/schema.prisma`.
+- **Scope**: Core infrastructure only (no UI or webhook endpoints in Phase 1).
 
 ## History
 

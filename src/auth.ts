@@ -24,6 +24,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma as Parameters<typeof PrismaAdapter>[0]),
   session: { strategy: "jwt" },
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt({ token, user }) {
+      if (user?.id) {
+        token.id = user.id;
+      }
+
+      const userId = (token.id as string | undefined) ?? token.sub;
+      if (userId) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { isPro: true },
+        });
+        token.isPro = dbUser?.isPro ?? false;
+      }
+
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user) {
+        if (token.id) {
+          session.user.id = token.id as string;
+        }
+        session.user.isPro = Boolean(token.isPro);
+      }
+      return session;
+    },
+  },
   providers: [
     GitHub({
       clientId: process.env.AUTH_GITHUB_ID,
