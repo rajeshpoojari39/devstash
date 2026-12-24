@@ -7,6 +7,7 @@ import {
   getDashboardCollections,
 } from "@/lib/db/collections";
 import { createCollectionSchema } from "@/lib/validations/collection";
+import { canCreateCollection } from "@/lib/usage-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,19 @@ export async function POST(request: Request) {
             : "Invalid collection payload.",
         },
         { status: 400 },
+      );
+    }
+
+    const entitlement = await canCreateCollection(userId);
+    if (!entitlement.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            entitlement.reason ??
+            "Upgrade to DevStash Pro for unlimited collections.",
+          code: "PRO_REQUIRED",
+        },
+        { status: 403 },
       );
     }
 

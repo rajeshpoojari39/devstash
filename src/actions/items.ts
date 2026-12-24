@@ -16,6 +16,7 @@ import {
   UpdateItemInput,
   ActionResult,
 } from "@/lib/validations/item";
+import { canCreateItem } from "@/lib/usage-limits";
 
 /**
  * Server action to create a new item.
@@ -64,8 +65,19 @@ export async function createItem(
       };
     }
 
-    // 3. Create in database
+    // 3. Enforce Free/Pro tier gating
     const validatedData = validation.data;
+    const entitlement = await canCreateItem(userId, validatedData.type);
+    if (!entitlement.allowed) {
+      return {
+        success: false,
+        error:
+          entitlement.reason ??
+          "Upgrade to DevStash Pro to create this item.",
+      };
+    }
+
+    // 4. Create in database
     const created = await createItemInDb(userId, {
       type: validatedData.type,
       title: validatedData.title,

@@ -12,6 +12,7 @@ import {
   checkRateLimit,
   createRateLimitResponse,
 } from "@/lib/rate-limit";
+import { getUserProStatus } from "@/lib/usage-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,21 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Rate limit check (20 uploads per hour by IP + user ID)
+    // 2. Enforce Pro tier for file/image uploads
+    const isPro = await getUserProStatus(targetUserId);
+    if (!isPro) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "File and image uploads require DevStash Pro. Upgrade in Settings.",
+          code: "PRO_REQUIRED",
+        },
+        { status: 403 },
+      );
+    }
+
+    // 3. Rate limit check (20 uploads per hour by IP + user ID)
     const clientIp = getClientIp(request);
     const identifier = buildRateLimitIdentifier("upload", clientIp, targetUserId);
     const rateLimit = await checkRateLimit("upload", identifier);

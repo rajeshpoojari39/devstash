@@ -3,6 +3,7 @@ import { createItem, updateItem, deleteItem, toggleItemFavorite, toggleItemPin }
 import { createItemSchema, updateItemSchema } from "@/lib/validations/item";
 import * as authModule from "@/auth";
 import * as itemsDbModule from "@/lib/db/items";
+import * as usageLimitsModule from "@/lib/usage-limits";
 import { prisma } from "@/lib/prisma";
 
 // Mock dependencies
@@ -25,6 +26,10 @@ vi.mock("@/lib/db/items", () => ({
   createItem: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
+}));
+
+vi.mock("@/lib/usage-limits", () => ({
+  canCreateItem: vi.fn(),
 }));
 
 describe("createItemSchema validation", () => {
@@ -219,6 +224,9 @@ describe("createItem server action", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValue({
+      allowed: true,
+    });
   });
 
   it("returns error if validation fails (e.g. empty title)", async () => {
@@ -257,6 +265,85 @@ describe("createItem server action", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error).toBe("Item type 'snippet' not found.");
+  });
+
+  it("blocks creation when Free tier item limit (50) is reached", async () => {
+    (authModule.auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      user: { id: "user-free", email: "free@example.com" },
+      expires: "1",
+    });
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValueOnce({
+      allowed: false,
+      reason:
+        "Free tier limit reached (50 items). Upgrade to DevStash Pro for unlimited items.",
+    });
+
+    const result = await createItem({
+      type: "snippet",
+      title: "51st Item",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("50 items");
+    expect(usageLimitsModule.canCreateItem).toHaveBeenCalledWith(
+      "user-free",
+      "snippet",
+    );
+    expect(itemsDbModule.createItem).not.toHaveBeenCalled();
+  });
+
+  it("blocks Free users from creating file or image items", async () => {
+    (authModule.auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      user: { id: "user-free", email: "free@example.com" },
+      expires: "1",
+    });
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValueOnce({
+      allowed: false,
+      reason:
+        "File and image uploads require DevStash Pro. Upgrade in Settings.",
+    });
+
+    const fileResult = await createItem({
+      type: "file",
+      title: "Report",
+      fileUrl: "https://pub-r2.test.dev/uploads/user-free/report.pdf",
+      fileName: "report.pdf",
+      fileSize: 1024,
+    });
+
+    expect(fileResult.success).toBe(false);
+    expect(fileResult.error).toContain("DevStash Pro");
+    expect(usageLimitsModule.canCreateItem).toHaveBeenCalledWith(
+      "user-free",
+      "file",
+    );
+    expect(itemsDbModule.createItem).not.toHaveBeenCalled();
+
+    (authModule.auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      user: { id: "user-free", email: "free@example.com" },
+      expires: "1",
+    });
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValueOnce({
+      allowed: false,
+      reason:
+        "File and image uploads require DevStash Pro. Upgrade in Settings.",
+    });
+
+    const imageResult = await createItem({
+      type: "image",
+      title: "Screenshot",
+      fileUrl: "https://pub-r2.test.dev/uploads/user-free/screen.png",
+      fileName: "screen.png",
+      fileSize: 2048,
+    });
+
+    expect(imageResult.success).toBe(false);
+    expect(imageResult.error).toContain("DevStash Pro");
+    expect(usageLimitsModule.canCreateItem).toHaveBeenCalledWith(
+      "user-free",
+      "image",
+    );
+    expect(itemsDbModule.createItem).not.toHaveBeenCalled();
   });
 
   it("successfully creates item and returns created data", async () => {
@@ -478,6 +565,9 @@ describe("updateItem server action", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValue({
+      allowed: true,
+    });
   });
 
   it("returns error if itemId is missing", async () => {
@@ -582,6 +672,9 @@ describe("updateItem server action", () => {
 describe("deleteItem server action", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValue({
+      allowed: true,
+    });
   });
 
   it("returns error if itemId is missing or empty string", async () => {
@@ -657,6 +750,9 @@ describe("toggleItemFavorite server action", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValue({
+      allowed: true,
+    });
   });
 
   it("returns error if item ID is missing", async () => {
@@ -722,6 +818,9 @@ describe("toggleItemPin server action", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usageLimitsModule.canCreateItem).mockResolvedValue({
+      allowed: true,
+    });
   });
 
   it("returns error if item ID is missing", async () => {

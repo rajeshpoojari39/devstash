@@ -1,9 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireAuthenticatedUserId } from "@/lib/auth";
 import { getProfilePageData } from "@/lib/db/profile";
+import { FREE_TIER_LIMITS } from "@/lib/usage-limits";
 import { AccountActionsCard } from "@/components/settings/account-actions-card";
 import { EditorPreferencesCard } from "@/components/settings/editor-preferences-card";
+import { SubscriptionCard } from "@/components/settings/subscription-card";
 
 export const metadata: Metadata = {
   title: "Settings - DevStash",
@@ -31,6 +34,17 @@ export default async function SettingsPage() {
           Manage your account actions, password, and security settings
         </p>
       </div>
+
+      {/* Subscription & Billing */}
+      <Suspense fallback={null}>
+        <SubscriptionCard
+          isPro={profileData.user.isPro}
+          totalItems={profileData.stats.totalItems}
+          totalCollections={profileData.stats.totalCollections}
+          maxItems={FREE_TIER_LIMITS.MAX_ITEMS}
+          maxCollections={FREE_TIER_LIMITS.MAX_COLLECTIONS}
+        />
+      </Suspense>
 
       {/* Editor Preferences */}
       <EditorPreferencesCard />

@@ -18,7 +18,7 @@ Wire up Stripe Checkout, Customer Billing Portal, and Stripe Webhooks, enforce F
 - **Stripe Customer Portal (`POST /api/stripe/portal`)**:
   - Authenticate user and require `user.stripeCustomerId`.
   - Create a Stripe Billing Portal session returning to `${baseUrl}/settings`.
-- **Stripe Webhook (`POST /api/stripe/webhook`)**:
+- **Stripe Webhook (`POST /api/webhooks/stripe`)**:
   - Read raw body via `await request.text()` and verify `stripe-signature` using `STRIPE_WEBHOOK_SECRET`.
   - Handle `checkout.session.completed`: set `isPro: true`, `stripeCustomerId`, `stripeSubscriptionId`.
   - Handle `customer.subscription.updated`: sync `isPro` (`active` / `trialing` → `true`, otherwise `false`) and `stripeSubscriptionId`.
@@ -37,7 +37,7 @@ Wire up Stripe Checkout, Customer Billing Portal, and Stripe Webhooks, enforce F
 
 1. `src/app/api/stripe/checkout/route.ts` — Checkout session route handler.
 2. `src/app/api/stripe/portal/route.ts` — Customer portal route handler.
-3. `src/app/api/stripe/webhook/route.ts` — Webhook event handler.
+3. `src/app/api/webhooks/stripe/route.ts` — Webhook event handler.
 4. `src/components/settings/subscription-card.tsx` — Settings subscription & billing card.
 
 ## Files to Modify
@@ -54,7 +54,7 @@ Wire up Stripe Checkout, Customer Billing Portal, and Stripe Webhooks, enforce F
 2. Configure the Stripe Customer Portal (enable plan switching, cancellation, and payment method updates).
 3. Run local webhook forwarding:
    ```bash
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   stripe listen --forward-to localhost:3000/api/webhooks/stripe
    ```
    Copy the `whsec_...` secret into `.env` as `STRIPE_WEBHOOK_SECRET`.
 

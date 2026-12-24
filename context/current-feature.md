@@ -1,16 +1,51 @@
-# Current Feature
+# Current Feature: Stripe Integration Phase 2 - Integration & UI
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- **Stripe Checkout (`POST /api/stripe/checkout`)**:
+  - Authenticate user via `getAuthenticatedUserId()`.
+  - Validate `{ interval: "monthly" | "yearly" }` with Zod and reject users who are already `isPro`.
+  - Create a Stripe Checkout Session in `"subscription"` mode with `allow_promotion_codes: true`, `client_reference_id`, `metadata.userId`, and existing `stripeCustomerId` (or `customer_email`).
+  - Redirect URLs: `${baseUrl}/settings?checkout=success` and `${baseUrl}/settings?checkout=canceled`.
+- **Stripe Customer Portal (`POST /api/stripe/portal`)**:
+  - Authenticate user and require `user.stripeCustomerId`.
+  - Create a Stripe Billing Portal session returning to `${baseUrl}/settings`.
+- **Stripe Webhook (`POST /api/webhooks/stripe`)**:
+  - Read raw body via `await request.text()` and verify `stripe-signature` using `STRIPE_WEBHOOK_SECRET`.
+  - Handle `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`.
+- **Feature Gating**:
+  - Enforce `canCreateItem(userId, validatedData.type)` in `src/actions/items.ts` (`createItem`) and add unit tests in `src/actions/items.test.ts`.
+  - Enforce `canCreateCollection(userId)` in `src/app/api/collections/route.ts` (`POST`), returning `403` with `{ error: reason, code: "PRO_REQUIRED" }` when disallowed.
+  - Enforce `getUserProStatus(targetUserId)` in `src/app/api/upload/route.ts` (`POST`), returning `403` when `!isPro`, while keeping `GET /api/download` accessible for downgraded users.
+- **Settings Subscription UI**:
+  - Create `src/components/settings/subscription-card.tsx` showing current tier (`Free` / `Pro`), usage progress for Free users (`items / 50`, `collections / 3`), Monthly (\$8/mo) / Yearly (\$72/yr) toggle, **Upgrade to Pro** button, and **Manage Billing** button.
+  - Display toast feedback on `?checkout=success` and `?checkout=canceled`.
+  - Integrate `<SubscriptionCard />` into `src/app/settings/page.tsx` with `isPro` and `stats` (`totalItems`, `totalCollections`).
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Spec**: `context/features/stripe-phase-2-spec.md`
+- **Prerequisite**: `context/features/stripe-phase-1-spec.md`
+- **Reference**: `docs/stripe-integration-plan.md`
+- **Files to Create**:
+  - `src/app/api/stripe/checkout/route.ts`
+  - `src/app/api/stripe/portal/route.ts`
+  - `src/app/api/webhooks/stripe/route.ts`
+  - `src/components/settings/subscription-card.tsx`
+- **Files to Modify**:
+  - `src/actions/items.ts`
+  - `src/actions/items.test.ts`
+  - `src/app/api/collections/route.ts`
+  - `src/app/api/upload/route.ts`
+  - `src/app/settings/page.tsx`
+- **Stripe Dashboard & CLI Setup**:
+  - Create **DevStash Pro** product in Stripe Test Mode with recurring prices **\$8.00/month** (`STRIPE_PRICE_ID_MONTHLY`) and **\$72.00/year** (`STRIPE_PRICE_ID_YEARLY`), and configure Customer Portal.
+  - Local webhook forwarding requires `stripe listen --forward-to localhost:3000/api/webhooks/stripe` with `STRIPE_WEBHOOK_SECRET` in `.env`.
+- **Verification**: `npm test`, `npm run lint`, `npm run build`, plus Stripe CLI end-to-end and feature gating checks.
 
 ## History
 
