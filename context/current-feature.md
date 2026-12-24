@@ -439,3 +439,9 @@ Not Started
   - Enforced Free/Pro tier gating in `createItem` (`src/actions/items.ts`), `POST /api/collections` (`src/app/api/collections/route.ts`), and `POST /api/upload` (`src/app/api/upload/route.ts`) while keeping `GET /api/download` accessible for downgraded users, and added gating unit tests in `src/actions/items.test.ts`.
   - Built `<SubscriptionCard />` (`src/components/settings/subscription-card.tsx`) with tier badge, Free usage progress bars, Monthly (\$8/mo) / Yearly (\$72/yr) toggle, Upgrade/Manage Billing actions, and `?checkout=success|canceled` toast feedback, integrated into `src/app/settings/page.tsx`.
   - Verified with `npm test` (19 files, 269 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
+
+- **Pro Upgrade Gate for Files & Images + Demo Seed Trim (2026-12-24)**
+  - Updated `prisma/seed.ts` to seed only 3 collections (`React Patterns`, `AI Workflows`, `DevOps`) and 10 items for the free demo user (`demo@devstash.io`), and ran `npm run db:clean-users` + `npx tsx prisma/seed.ts`.
+  - Added Pro gating in `src/app/items/[type]/page.tsx` using `isProType` and `getUserProStatus` so free users visiting `/items/files` or `/items/images` see `<ProUpgradeView />`.
+  - Built responsive `<ProUpgradeView />` (`src/components/items/pro-upgrade-view.tsx`) with Free vs Pro comparison table, Monthly (\$8/mo) / Yearly (\$72/yr) billing toggle, and Stripe checkout CTA.
+  - Verified with `npm test`, `npm run lint`, and `npm run build`.
