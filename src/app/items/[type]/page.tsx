@@ -8,12 +8,15 @@ import {
   getItemTypeDescription,
   isImageItemType,
   isFileItemType,
+  isProType,
 } from "@/lib/item-utils";
+import { getUserProStatus } from "@/lib/usage-limits";
 import { ItemCard } from "@/components/dashboard/item-card";
 import { ImageThumbnailCard } from "@/components/items/image-thumbnail-card";
 import { FileListItem } from "@/components/items/file-list-item";
 import { ItemsListHeader } from "@/components/items/items-list-header";
 import { ItemsEmptyState } from "@/components/items/items-empty-state";
+import { ProUpgradeView } from "@/components/items/pro-upgrade-view";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +80,13 @@ export default async function ItemTypePage({
 
   if (!itemType) {
     notFound();
+  }
+
+  if (isProType(itemType.name)) {
+    const isPro = await getUserProStatus(targetUserId);
+    if (!isPro) {
+      return <ProUpgradeView itemTypeName={itemType.name} />;
+    }
   }
 
   const { items, pagination } = await getItemsByTypePaginated(
