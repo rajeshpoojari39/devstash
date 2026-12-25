@@ -30,7 +30,7 @@ export default async function SettingsLayout({
         <ItemDrawerProvider>
         <div className="h-screen w-full overflow-hidden bg-background text-foreground flex flex-col">
           {/* Full-width TopBar fixed across top */}
-          <TopBar searchData={searchData} />
+          <TopBar searchData={searchData} isPro={sidebarData.user?.isPro ?? false} />
 
           {/* Layout Area below TopBar */}
           <div className="flex flex-1 h-[calc(100vh-3.5rem)] w-full overflow-hidden">

@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeft, Search, Plus, FolderPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PanelLeft, Search, Plus, FolderPlus, Sparkles } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { DevStashLogo } from "@/components/brand/logo";
 import { CreateItemDialog, CreateItemType } from "@/components/items/create-item-dialog";
@@ -15,6 +16,7 @@ import { useSidebar } from "./sidebar-context";
 
 interface TopBarProps {
   searchData?: GlobalSearchData;
+  isPro?: boolean;
 }
 
 const EMPTY_SEARCH_DATA: GlobalSearchData = {
@@ -22,7 +24,10 @@ const EMPTY_SEARCH_DATA: GlobalSearchData = {
   collections: [],
 };
 
-export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
+export function TopBar({
+  searchData = EMPTY_SEARCH_DATA,
+  isPro = false,
+}: TopBarProps) {
   const { toggleSidebar, toggleMobileOpen } = useSidebar();
   const pathname = usePathname();
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
@@ -76,11 +81,11 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
           </div>
 
           {/* Mobile: Toggle button & Logo with full text */}
-          <div className="flex md:hidden items-center gap-2 px-3 shrink-0">
+          <div className="flex md:hidden items-center gap-1.5 px-2 shrink-0">
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 rounded-md text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              className="h-9 w-9 rounded-md text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
               onClick={toggleMobileOpen}
               aria-label="Open navigation menu"
             >
@@ -122,13 +127,25 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
         </div>
 
         {/* Right side: Action buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2 pr-3 sm:pr-4 md:pr-6 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 pr-2.5 sm:pr-4 md:pr-6 shrink-0">
+          {!isPro && (
+            <Link
+              href="/upgrade"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "h-8 sm:h-9 gap-1.5 rounded-md px-2 sm:px-2.5 text-xs sm:text-sm font-normal text-muted-foreground hover:text-foreground shrink-0"
+              )}
+            >
+              <Sparkles className="hidden sm:inline h-3.5 w-3.5 text-indigo-400" />
+              <span>Upgrade</span>
+            </Link>
+          )}
           <Button
             variant="outline"
             size="icon"
             onClick={() => setIsCommandOpen(true)}
             aria-label="Search items and collections"
-            className="sm:hidden h-11 w-11 rounded-md border-border/80 bg-background text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 cursor-pointer"
+            className="sm:hidden h-8 w-8 rounded-md border-border/80 bg-background text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 cursor-pointer"
           >
             <Search className="h-3.5 w-3.5" />
           </Button>
@@ -137,7 +154,7 @@ export function TopBar({ searchData = EMPTY_SEARCH_DATA }: TopBarProps) {
             size="sm"
             onClick={() => setIsCreateCollectionOpen(true)}
             aria-label="New Collection"
-            className="inline-flex h-8 sm:h-9 gap-1.5 rounded-md border-border/80 bg-background px-2 lg:px-3 text-xs sm:text-sm font-normal text-foreground hover:bg-muted shrink-0 cursor-pointer"
+            className="inline-flex h-8 w-8 sm:w-auto sm:h-9 gap-1.5 rounded-md border-border/80 bg-background px-0 sm:px-2 lg:px-3 text-xs sm:text-sm font-normal text-foreground hover:bg-muted shrink-0 cursor-pointer"
           >
             <FolderPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span className="hidden lg:inline">New Collection</span>

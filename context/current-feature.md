@@ -1,16 +1,24 @@
-# Current Feature
+# Current Feature: Upgrade Page & Header Upgrade Button
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Show a subtle `ghost` variant **"Upgrade"** button in the header (`TopBar`) for free users (`!isPro`) that navigates to `/upgrade` (hidden for Pro users).
+- Create an authenticated `/upgrade` page using the dashboard navigation shell, presenting plan features similar to the homepage pricing section (`FREE_PLAN_FEATURES` & `PRO_PLAN_FEATURES`).
+- Support selecting between **$8/month** (Monthly) and **$72/year** (Yearly) billing intervals on `/upgrade`.
+- Trigger Stripe Checkout (`POST /api/stripe/checkout`) with the selected billing interval when the user clicks to upgrade on `/upgrade`.
+- Handle Pro users visiting `/upgrade` cleanly (e.g., show active Pro state and link to `/settings` to manage billing).
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Header (`TopBar`)**: Rendered in `src/app/dashboard/layout.tsx`, `src/app/items/layout.tsx`, `src/app/collections/layout.tsx`, `src/app/favorites/layout.tsx`, `src/app/profile/layout.tsx`, and `src/app/settings/layout.tsx`. `sidebarData.user.isPro` is already fetched in these layouts and can be passed to `TopBar` (or read via `isPro` prop).
+- **Subtle Styling**: Use ShadCN `ghost` button styling in `src/components/dashboard/top-bar.tsx` so the Upgrade button is visually quieter than `New Collection` (`outline`) and `New Item` (`default` solid).
+- **Pricing Reference**: Reuse or align with `FREE_PLAN_FEATURES` and `PRO_PLAN_FEATURES` in `src/components/homepage/homepage-data.ts` and the layout/toggle pattern in `src/components/homepage/pricing-section.tsx`.
+- **Stripe Checkout**: `src/app/api/stripe/checkout/route.ts` (`POST /api/stripe/checkout`) accepts `{ interval: "monthly" | "yearly" }`.
+- **Route Protection**: Protect `/upgrade` in `src/proxy.ts` and/or with `requireAuthenticatedUserId("/upgrade")` in `src/app/upgrade/`.
 
 ## History
 

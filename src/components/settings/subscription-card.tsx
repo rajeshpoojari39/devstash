@@ -179,7 +179,7 @@ export function SubscriptionCard({
               variant="outline"
               onClick={handleManageBilling}
               disabled={isLoading}
-              className="shrink-0"
+              className="shrink-0 cursor-pointer"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
