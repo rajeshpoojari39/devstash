@@ -1,32 +1,16 @@
-# Current Feature: AI Auto-Tagging
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Create OpenRouter client singleton (`src/lib/ai/openrouter.ts`) with `AI_MODEL_ID = "google/gemma-4-26b-a4b-it:free"` using `@openrouter/sdk` (`openrouter.chat.send()`)
-- Add AI rate limit config (`"ai-action"`, 20 requests/hour per user) to `src/lib/rate-limit.ts`
-- Add `canUseAiFeature` helper to `src/lib/usage-limits.ts`
-- Create `generateAutoTags` server action in `src/actions/ai.ts` with auth (`getAuthenticatedUserId`), Pro gating (`canUseAiFeature`), Zod validation, rate limiting, 2,000-char content truncation, markdown fence stripping, and flexible JSON shape handling (`{"tags": [...]}` or `[...]`)
-- Add "Suggest Tags" button (`Sparkles` icon, `ghost` variant) near the tags input in `CreateItemDialog` and `ItemDrawer` edit mode (hidden for free users)
-- Display suggested tags as badges with accept (`Check`) and reject (`X`) controls per tag, adding accepted tags to the item's tag list (lowercase, trimmed, excluding duplicates)
-- Handle errors via `sonner` toast (Pro gating, rate limit, OpenRouter 429/service errors)
-- Add unit tests for the server action (`src/actions/ai.test.ts`)
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Spec File**: `context/features/ai-auto-tag-spec.md`
-- **Model & API**: Uses `"Google: Gemma 4 26B A4B (free)"` (`google/gemma-4-26b-a4b-it:free`) via `@openrouter/sdk` (`openrouter.chat.send()`).
-  - Native `system` role is supported; wrap untrusted user content in XML delimiters (`<content>...</content>`) inside `user` to mitigate prompt injection.
-  - Use `responseFormat: { type: "json_object" }`, `temperature: 0.2`, `maxTokens: 150`.
-  - Strip markdown fences before `JSON.parse` and Zod validation; handle both `{"tags": [...]}` and `[...]`.
-  - Upstream `:free` limits are 20 RPM and 50 RPD (or 1,000 RPD with \$10+ lifetime credits).
-- **Environment & Auth**:
-  - `OPEN_ROUTER_API_KEY` is already defined in `.env.example` / `.env` (note underscore between `OPEN` and `ROUTER`).
-  - `isPro` is available server-side via `getUserProStatus(userId)`; pass `isPro` as a prop (or via session/layout) to `CreateItemDialog` and `ItemDrawer` for UI visibility.
-- **Reference**: See `docs/ai-integration-plan.md` for full architectural context.
+<!-- Any extra notes -->
 
 ## History
 
@@ -467,3 +451,10 @@ In Progress
   - Created authenticated `/upgrade` route (`src/app/upgrade/layout.tsx`, `src/app/upgrade/page.tsx`) protected in `src/proxy.ts` and via `requireAuthenticatedUserId("/upgrade")`.
   - Built `<UpgradeView />` (`src/components/upgrade/upgrade-view.tsx`) displaying Free vs. Pro features (`FREE_PLAN_FEATURES`, `PRO_PLAN_FEATURES`), a responsive single-row **Monthly · $8/mo** / **Yearly · $72/yr** selector, Stripe Checkout trigger (`POST /api/stripe/checkout`), and active Pro handling.
   - Verified with `npm test` (19 files, 269 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
+
+- **AI Auto-Tagging (2026-12-26)**
+  - Installed `@openrouter/sdk` and created lazy singleton `getOpenRouterClient()` (`src/lib/ai/openrouter.ts`) with `AI_MODEL_ID = "google/gemma-4-26b-a4b-it:free"` and `AI_FALLBACK_MODEL_ID = "openrouter/free"`.
+  - Added `"ai-action"` rate limit (`20` req/hr) in `src/lib/rate-limit.ts`, `canUseAiFeature(userId)` Pro-only helper in `src/lib/usage-limits.ts`, and Zod schemas in `src/lib/validations/ai.ts`.
+  - Created `generateAutoTags` server action (`src/actions/ai.ts`) with auth (`getAuthenticatedUserId`), Pro gating, Zod validation, per-user rate limiting, 2,000-char content truncation, XML prompt delimiters, markdown fence stripping, flexible JSON parsing (`{"tags": [...]}` or `[...]`), lowercase/trim normalization, and 429/error handling.
+  - Built reusable `<AiTagSuggestions />` (`src/components/items/ai-tag-suggestions.tsx`) with `Sparkles` `ghost` button, accept (`Check`) / reject (`X`) badge controls, duplicate-safe tag appending, `sonner` toast error handling, and Pro-only visibility, integrated into `CreateItemDialog` and `ItemDrawer` edit mode across all authenticated layouts.
+  - Added Vitest unit tests in `src/actions/ai.test.ts` and `src/lib/usage-limits.test.ts` and verified with `npm test` (20 files, 280 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
