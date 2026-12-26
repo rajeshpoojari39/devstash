@@ -85,3 +85,20 @@ export async function canCreateCollection(
 
   return { allowed: true };
 }
+
+/**
+ * Checks whether a user is entitled to use AI features (Pro-only).
+ */
+export async function canUseAiFeature(
+  userId: string,
+): Promise<EntitlementCheckResult> {
+  const isPro = await getUserProStatus(userId);
+  if (isPro) {
+    return { allowed: true };
+  }
+
+  return {
+    allowed: false,
+    reason: "AI features require DevStash Pro. Upgrade in Settings.",
+  };
+}

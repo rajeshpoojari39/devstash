@@ -1,0 +1,239 @@
+"use server";
+
+import { getAuthenticatedUserId } from "@/lib/auth";
+import { canUseAiFeature } from "@/lib/usage-limits";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  AI_FALLBACK_MODEL_ID,
+  AI_MODEL_ID,
+  getOpenRouterClient,
+} from "@/lib/ai/openrouter";
+import {
+  aiTagsResponseSchema,
+  generateAutoTagsSchema,
+  GenerateAutoTagsInput,
+  MAX_AI_CONTENT_CHARS,
+} from "@/lib/validations/ai";
+import type { ActionResult } from "@/lib/validations/item";
+
+function stripMarkdownFences(text: string): string {
+  return text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+function extractTextContent(content: unknown): string {
+  if (typeof content === "string") {
+    return content;
+  }
+
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (
+          typeof part === "object" &&
+          part !== null &&
+          "type" in part &&
+          part.type === "text" &&
+          "text" in part &&
+          typeof part.text === "string"
+        ) {
+          return part.text;
+        }
+        return "";
+      })
+      .join("");
+  }
+
+  return "";
+}
+
+function normalizeSuggestedTags(
+  rawTags: string[],
+  existingTags: string[],
+): string[] {
+  const existingSet = new Set(
+    existingTags.map((tag) => tag.trim().toLowerCase()).filter(Boolean),
+  );
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+
+  for (const tag of rawTags) {
+    const clean = tag.trim().toLowerCase();
+    if (!clean || existingSet.has(clean) || seen.has(clean)) {
+      continue;
+    }
+    seen.add(clean);
+    normalized.push(clean);
+    if (normalized.length >= 5) {
+      break;
+    }
+  }
+
+  return normalized;
+}
+
+function isRateLimitError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const errObj = error as {
+    statusCode?: unknown;
+    status?: unknown;
+    message?: unknown;
+  };
+
+  if (errObj.statusCode === 429 || errObj.status === 429) {
+    return true;
+  }
+
+  if (typeof errObj.message === "string") {
+    const msg = errObj.message.toLowerCase();
+    return msg.includes("429") || msg.includes("rate limit");
+  }
+
+  return false;
+}
+
+/**
+ * Generates 3-5 concise lowercase tag suggestions for an item using OpenRouter.
+ * Requires authentication, DevStash Pro subscription, and respects rate limits.
+ */
+export async function generateAutoTags(
+  input: GenerateAutoTagsInput,
+): Promise<ActionResult<string[]>> {
+  try {
+    // 1. Authenticate user
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      return {
+        success: false,
+        error: "Unauthorized. Please sign in to use AI features.",
+      };
+    }
+
+    // 2. Enforce Pro-only gating
+    const entitlement = await canUseAiFeature(userId);
+    if (!entitlement.allowed) {
+      return {
+        success: false,
+        error:
+          entitlement.reason ??
+          "AI features require DevStash Pro. Upgrade in Settings.",
+      };
+    }
+
+    // 3. Validate input with Zod
+    const validation = generateAutoTagsSchema.safeParse(input);
+    if (!validation.success) {
+      const firstIssue = validation.error.issues[0];
+      return {
+        success: false,
+        error: firstIssue
+          ? firstIssue.message
+          : "Invalid input for AI tagging.",
+      };
+    }
+
+    // 4. Enforce per-user AI rate limit
+    const rateLimit = await checkRateLimit("ai-action", userId);
+    if (!rateLimit.success) {
+      const retrySec = Math.max(1, rateLimit.retryAfterSeconds);
+      const minutes = Math.ceil(retrySec / 60);
+      const waitMsg =
+        minutes > 1 ? `${minutes} minutes` : `${retrySec} seconds`;
+      return {
+        success: false,
+        error: `AI rate limit exceeded. Please try again in ${waitMsg}.`,
+      };
+    }
+
+    // 5. Truncate content to protect token budget
+    const { title, content, type, existingTags } = validation.data;
+    const truncatedContent = content.slice(0, MAX_AI_CONTENT_CHARS);
+
+    // 6. Call OpenRouter Chat API (try primary model, fall back to openrouter/free on upstream 429)
+    const client = getOpenRouterClient();
+    const response = await client.chat.send({
+      chatRequest: {
+        models: [AI_MODEL_ID, AI_FALLBACK_MODEL_ID],
+        temperature: 0.2,
+        maxTokens: 1000,
+        responseFormat: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'You are a developer knowledge base tagger. Return ONLY valid JSON with key "tags": an array of 3 to 5 concise lowercase kebab-case tags. Do not wrap JSON in markdown code fences.',
+          },
+          {
+            role: "user",
+            content: `<item type="${type}">\n<title>${title}</title>\n<content>${truncatedContent}</content>\n</item>`,
+          },
+        ],
+      },
+    });
+
+    const rawText = extractTextContent(response.choices?.[0]?.message?.content);
+    if (!rawText) {
+      console.warn(
+        "Empty AI response from OpenRouter:",
+        JSON.stringify({
+          model: response.model,
+          finishReason: response.choices?.[0]?.finishReason,
+        }),
+      );
+      return {
+        success: false,
+        error: "AI service returned an empty response. Please try again.",
+      };
+    }
+
+    // 7. Parse & validate JSON response (stripping markdown fences if present)
+    const cleanedText = stripMarkdownFences(rawText);
+    const parsedJson: unknown = JSON.parse(cleanedText);
+    const parsedResult = aiTagsResponseSchema.safeParse(parsedJson);
+
+    if (!parsedResult.success) {
+      return {
+        success: false,
+        error: "Could not parse AI tag suggestions. Please try again.",
+      };
+    }
+
+    const rawTags = Array.isArray(parsedResult.data)
+      ? parsedResult.data
+      : parsedResult.data.tags;
+
+    const normalizedTags = normalizeSuggestedTags(rawTags, existingTags);
+    if (normalizedTags.length === 0) {
+      return {
+        success: false,
+        error: "No new tag suggestions were found for this item.",
+      };
+    }
+
+    return {
+      success: true,
+      data: normalizedTags,
+    };
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      console.warn("OpenRouter rate limit error in generateAutoTags:", error);
+      return {
+        success: false,
+        error:
+          "AI service is temporarily rate-limited. Please try again in a moment.",
+      };
+    }
+
+    console.error("Error in generateAutoTags:", error);
+    return {
+      success: false,
+      error: "Failed to generate tag suggestions. Please try again.",
+    };
+  }
+}

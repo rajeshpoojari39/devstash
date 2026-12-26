@@ -48,6 +48,8 @@ import {
 } from "@/actions/items";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import { CollectionSelector } from "@/components/items/collection-selector";
+import { AiTagSuggestions } from "@/components/items/ai-tag-suggestions";
+import type { CreateItemType } from "@/components/items/create-item-dialog";
 import { ItemDetail } from "@/lib/db/items";
 import {
   formatItemTypeTitle,
@@ -61,7 +63,7 @@ import {
 import { cn } from "@/lib/utils";
 
 
-export function ItemDrawer() {
+export function ItemDrawer({ isPro = false }: { isPro?: boolean }) {
   const router = useRouter();
   const { isOpen, selectedItemId, closeDrawer } = useItemDrawer();
   const [deleteTargetItem, setDeleteTargetItem] =
@@ -114,6 +116,7 @@ export function ItemDrawer() {
             <ItemDrawerContent
               key={selectedItemId}
               itemId={selectedItemId}
+              isPro={isPro}
               onRequestDelete={(item) => setDeleteTargetItem(item)}
             />
           )}
@@ -138,11 +141,13 @@ export function ItemDrawer() {
 
 interface ItemDrawerContentProps {
   itemId: string;
+  isPro: boolean;
   onRequestDelete?: (item: ItemDetail) => void;
 }
 
 function ItemDrawerContent({
   itemId,
+  isPro,
   onRequestDelete,
 }: ItemDrawerContentProps) {
   const router = useRouter();
@@ -720,6 +725,19 @@ function ItemDrawerContent({
             <p className="text-[11px] text-muted-foreground">
               Separate tags with commas.
             </p>
+            <AiTagSuggestions
+              isPro={isPro}
+              title={editTitle}
+              content={
+                hasUrlField
+                  ? editUrl
+                  : editContent || editDescription
+              }
+              type={(normalizedTypeName as CreateItemType) || "snippet"}
+              tagsInput={editTags}
+              onTagsChange={setEditTags}
+              disabled={isSaving}
+            />
           </div>
 
           {/* Collections Input */}

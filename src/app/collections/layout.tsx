@@ -26,7 +26,7 @@ export default async function CollectionsLayout({
   return (
     <SidebarProvider>
       <EditorPreferencesProvider initialPreferences={editorPreferences}>
-        <ItemDrawerProvider>
+        <ItemDrawerProvider isPro={sidebarData.user?.isPro ?? false}>
         <div className="h-screen w-full overflow-hidden bg-background text-foreground flex flex-col">
           {/* Full-width TopBar fixed across top */}
           <TopBar searchData={searchData} isPro={sidebarData.user?.isPro ?? false} />

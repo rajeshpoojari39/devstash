@@ -6,6 +6,7 @@ import { ItemDrawer } from "@/components/items/item-drawer";
 interface ItemDrawerContextValue {
   isOpen: boolean;
   selectedItemId: string | null;
+  isPro: boolean;
   openDrawer: (id: string) => void;
   closeDrawer: () => void;
 }
@@ -16,8 +17,10 @@ const ItemDrawerContext = React.createContext<ItemDrawerContextValue | null>(
 
 export function ItemDrawerProvider({
   children,
+  isPro = false,
 }: {
   children: React.ReactNode;
+  isPro?: boolean;
 }) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [selectedItemId, setSelectedItemId] = React.useState<string | null>(
@@ -37,16 +40,17 @@ export function ItemDrawerProvider({
     () => ({
       isOpen,
       selectedItemId,
+      isPro,
       openDrawer,
       closeDrawer,
     }),
-    [isOpen, selectedItemId, openDrawer, closeDrawer],
+    [isOpen, selectedItemId, isPro, openDrawer, closeDrawer],
   );
 
   return (
     <ItemDrawerContext.Provider value={contextValue}>
       {children}
-      <ItemDrawer />
+      <ItemDrawer isPro={isPro} />
     </ItemDrawerContext.Provider>
   );
 }

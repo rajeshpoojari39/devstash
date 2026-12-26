@@ -1,0 +1,230 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { generateAutoTags } from "@/actions/ai";
+import * as authModule from "@/lib/auth";
+import * as usageLimitsModule from "@/lib/usage-limits";
+import * as rateLimitModule from "@/lib/rate-limit";
+import * as openRouterModule from "@/lib/ai/openrouter";
+import { MAX_AI_CONTENT_CHARS } from "@/lib/validations/ai";
+
+vi.mock("@/lib/auth", () => ({
+  getAuthenticatedUserId: vi.fn(),
+}));
+
+vi.mock("@/lib/usage-limits", () => ({
+  canUseAiFeature: vi.fn(),
+}));
+
+vi.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: vi.fn(),
+}));
+
+vi.mock("@/lib/ai/openrouter", () => ({
+  AI_MODEL_ID: "google/gemma-4-26b-a4b-it:free",
+  AI_FALLBACK_MODEL_ID: "openrouter/free",
+  getOpenRouterClient: vi.fn(),
+}));
+
+describe("generateAutoTags server action", () => {
+  const mockSend = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue("user-pro-1");
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: true,
+    });
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: true,
+      limit: 20,
+      remaining: 19,
+      reset: Date.now() + 3600_000,
+      retryAfterSeconds: 0,
+    });
+    vi.mocked(openRouterModule.getOpenRouterClient).mockReturnValue({
+      chat: { send: mockSend },
+    } as never);
+  });
+
+  it("returns Unauthorized when user is not authenticated", async () => {
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue(null);
+
+    const result = await generateAutoTags({
+      title: "useDebounce Hook",
+      content: "export function useDebounce() {}",
+      type: "snippet",
+      existingTags: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Unauthorized");
+    expect(usageLimitsModule.canUseAiFeature).not.toHaveBeenCalled();
+  });
+
+  it("blocks Free users via canUseAiFeature", async () => {
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: false,
+      reason: "AI features require DevStash Pro. Upgrade in Settings.",
+    });
+
+    const result = await generateAutoTags({
+      title: "useDebounce Hook",
+      content: "export function useDebounce() {}",
+      type: "snippet",
+      existingTags: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("DevStash Pro");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("returns validation error when title is empty", async () => {
+    const result = await generateAutoTags({
+      title: "   ",
+      content: "some content",
+      type: "snippet",
+      existingTags: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Title is required");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("enforces per-user AI rate limit", async () => {
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: false,
+      limit: 20,
+      remaining: 0,
+      reset: Date.now() + 600_000,
+      retryAfterSeconds: 600,
+    });
+
+    const result = await generateAutoTags({
+      title: "Docker Compose",
+      content: "services: ...",
+      type: "command",
+      existingTags: [],
+    });
+
+    expect(rateLimitModule.checkRateLimit).toHaveBeenCalledWith(
+      "ai-action",
+      "user-pro-1",
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate limit");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("parses { tags: [...] }, normalizes to lowercase, and excludes duplicates", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              tags: ["React", "TypeScript", " hooks ", "react", "custom-hook"],
+            }),
+          },
+        },
+      ],
+    });
+
+    const result = await generateAutoTags({
+      title: "useDebounce Hook",
+      content: "export function useDebounce() {}",
+      type: "snippet",
+      existingTags: ["React"],
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: ["typescript", "hooks", "custom-hook"],
+    });
+  });
+
+  it("strips markdown code fences and handles plain array JSON response", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: '```json\n["docker", "devops", "containers"]\n```',
+          },
+        },
+      ],
+    });
+
+    const result = await generateAutoTags({
+      title: "Docker Prune",
+      content: "docker system prune -a",
+      type: "command",
+      existingTags: [],
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: ["docker", "devops", "containers"],
+    });
+  });
+
+  it("truncates content to 2000 characters before calling OpenRouter", async () => {
+    const longContent = "a".repeat(3500);
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({ tags: ["notes", "long-text", "docs"] }),
+          },
+        },
+      ],
+    });
+
+    await generateAutoTags({
+      title: "Long Note",
+      content: longContent,
+      type: "note",
+      existingTags: [],
+    });
+
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    const callArg = mockSend.mock.calls[0][0];
+    const userMessage = callArg.chatRequest.messages[1].content as string;
+    expect(userMessage).toContain(`<content>${"a".repeat(MAX_AI_CONTENT_CHARS)}</content>`);
+    expect(userMessage).not.toContain("a".repeat(MAX_AI_CONTENT_CHARS + 1));
+  });
+
+  it("returns friendly error on OpenRouter 429 rate limit error", async () => {
+    mockSend.mockRejectedValue({ statusCode: 429, message: "Rate limit exceeded" });
+
+    const result = await generateAutoTags({
+      title: "Test Item",
+      content: "content",
+      type: "snippet",
+      existingTags: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate-limited");
+  });
+
+  it("returns error when OpenRouter returns invalid JSON", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: "Not valid JSON at all",
+          },
+        },
+      ],
+    });
+
+    const result = await generateAutoTags({
+      title: "Test Item",
+      content: "content",
+      type: "snippet",
+      existingTags: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Failed to generate tag suggestions");
+  });
+});

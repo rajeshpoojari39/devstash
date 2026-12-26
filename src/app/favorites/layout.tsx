@@ -26,7 +26,7 @@ export default async function FavoritesLayout({
   return (
     <SidebarProvider>
       <EditorPreferencesProvider initialPreferences={editorPreferences}>
-        <ItemDrawerProvider>
+        <ItemDrawerProvider isPro={sidebarData.user?.isPro ?? false}>
           <div className="h-screen w-full overflow-hidden bg-background text-foreground flex flex-col">
             <TopBar searchData={searchData} isPro={sidebarData.user?.isPro ?? false} />
 

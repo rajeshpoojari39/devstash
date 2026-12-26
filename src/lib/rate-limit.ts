@@ -8,7 +8,8 @@ export type RateLimitAction =
   | "forgot-password"
   | "reset-password"
   | "resend-verification"
-  | "upload";
+  | "upload"
+  | "ai-action";
 
 export interface RateLimitConfig {
   limit: number;
@@ -49,6 +50,12 @@ export const RATE_LIMIT_CONFIGS: Record<RateLimitAction, RateLimitConfig> = {
     keyBy: "ip-and-identifier",
   },
   upload: {
+    limit: 20,
+    window: "1 h",
+    windowSeconds: 60 * 60,
+    keyBy: "ip-and-identifier",
+  },
+  "ai-action": {
     limit: 20,
     window: "1 h",
     windowSeconds: 60 * 60,

@@ -177,6 +177,7 @@ export function TopBar({
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         defaultType={defaultType}
+        isPro={isPro}
       />
 
       {/* Create Collection Dialog */}

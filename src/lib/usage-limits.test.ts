@@ -4,6 +4,7 @@ import {
   getUserProStatus,
   canCreateItem,
   canCreateCollection,
+  canUseAiFeature,
 } from "@/lib/usage-limits";
 import { prisma } from "@/lib/prisma";
 
@@ -167,6 +168,29 @@ describe("usage-limits", () => {
 
       expect(result.allowed).toBe(false);
       expect(result.reason).toContain("3 collections");
+    });
+  });
+
+  describe("canUseAiFeature", () => {
+    it("allows Pro users to use AI features", async () => {
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        isPro: true,
+      } as never);
+
+      const result = await canUseAiFeature("user-pro");
+
+      expect(result).toEqual({ allowed: true });
+    });
+
+    it("blocks Free users from using AI features", async () => {
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        isPro: false,
+      } as never);
+
+      const result = await canUseAiFeature("user-free");
+
+      expect(result.allowed).toBe(false);
+      expect(result.reason).toContain("DevStash Pro");
     });
   });
 });

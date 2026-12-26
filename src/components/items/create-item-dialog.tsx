@@ -30,6 +30,7 @@ import { CodeEditor } from "@/components/ui/code-editor";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { FileUpload, UploadedFileData } from "@/components/ui/file-upload";
 import { CollectionSelector } from "@/components/items/collection-selector";
+import { AiTagSuggestions } from "@/components/items/ai-tag-suggestions";
 import { createItem as createItemAction } from "@/actions/items";
 import { cn } from "@/lib/utils";
 
@@ -134,12 +135,14 @@ export interface CreateItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultType?: CreateItemType;
+  isPro?: boolean;
 }
 
 export function CreateItemDialog({
   open,
   onOpenChange,
   defaultType = "snippet",
+  isPro = false,
 }: CreateItemDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -147,6 +150,7 @@ export function CreateItemDialog({
         {open && (
           <CreateItemForm
             defaultType={defaultType}
+            isPro={isPro}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -157,10 +161,11 @@ export function CreateItemDialog({
 
 interface CreateItemFormProps {
   defaultType: CreateItemType;
+  isPro: boolean;
   onClose: () => void;
 }
 
-function CreateItemForm({ defaultType, onClose }: CreateItemFormProps) {
+function CreateItemForm({ defaultType, isPro, onClose }: CreateItemFormProps) {
   const router = useRouter();
 
   const [selectedType, setSelectedType] =
@@ -567,6 +572,21 @@ function CreateItemForm({ defaultType, onClose }: CreateItemFormProps) {
               placeholder="react, frontend, hooks"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
+              disabled={isSubmitting}
+            />
+            <AiTagSuggestions
+              isPro={isPro}
+              title={title}
+              content={
+                selectedType === "link"
+                  ? url
+                  : isFileOrImage
+                    ? description
+                    : content || description
+              }
+              type={selectedType}
+              tagsInput={tagsInput}
+              onTagsChange={setTagsInput}
               disabled={isSubmitting}
             />
           </div>
