@@ -1,23 +1,16 @@
-# Current Feature: Prompt Optimization
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Add an **Optimize** button in the `MarkdownEditor` header for `prompt` item types, matching the placement, styling, and Pro-tier gating of the **Explain** button in `CodeEditor`.
-- Implement Zod validation (`optimizePromptSchema`) in `src/lib/validations/ai.ts` and an authenticated, rate-limited `optimizePrompt` server action in `src/actions/ai.ts`.
-- Inspect the current prompt content (and optional title) to determine if refinement is needed, returning the refined prompt along with a concise summary of improvements (or feedback if no significant changes are needed).
-- Present the optimized prompt to the user and ask if they want to use/apply the updated prompt.
-- Allow the user to accept and apply the updated prompt to the item (persisting to the database when in view mode or updating the form/editor state when in edit/create mode) or dismiss/keep the original.
-- Add Vitest unit tests for `optimizePromptSchema` and `optimizePrompt` covering auth, Pro gating, rate limiting, validation, and AI response handling.
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Reference Pattern**: Follow the existing AI feature pattern established by `explainCode` in `src/actions/ai.ts`, `src/lib/validations/ai.ts`, and `src/components/ui/code-editor.tsx` (macOS window header, right-aligned AI action button, Pro tooltip/lock handling, loading state, and tab/preview switching).
-- **UI Integration**: `src/components/ui/markdown-editor.tsx` is used for `prompt` and `note` types in `src/components/items/item-drawer.tsx` (and `create-item-dialog.tsx`). Ensure the **Optimize** button only appears for `prompt` items (not `note` items).
-- **Persistence**: When optimizing from `ItemDrawer` in read-only/view mode, accepting the updated prompt should persist the change (e.g., via `updateItem`) and update the displayed item; in edit mode, it should update the draft content.
+<!-- Any extra notes -->
 
 ## History
 
@@ -477,3 +470,9 @@ In Progress
   - Extracted shared `<MarkdownContent />` (`src/components/ui/markdown-content.tsx`) from `<MarkdownEditor />` (`src/components/ui/markdown-editor.tsx`) and updated `<CodeEditor />` (`src/components/ui/code-editor.tsx`) with the **Explain** button (`Sparkles` / `Loader2` / `Crown` + Pro tooltip), **Code** / **Explain** header tabs, inline markdown rendering, and `toast` error handling.
   - Wired `enableExplain`, `isPro`, `explainItemType`, and `explainItemTitle` in `ItemDrawer` (`src/components/items/item-drawer.tsx`) read view for `snippet` and `command` items only.
   - Added 8 Vitest unit tests in `src/actions/ai.test.ts` and verified with `npm test` (20 files, 297 passing tests), `npx tsc --noEmit`, `npm run lint`, and `npx next build --webpack`.
+
+- **Prompt Optimization (2026-12-27)**
+  - Added `optimizePromptSchema` and `aiOptimizePromptResponseSchema` (`src/lib/validations/ai.ts`) along with the `optimizePrompt` server action (`src/actions/ai.ts`) enforcing NextAuth authentication, Pro gating (`canUseAiFeature`), Zod validation, per-user `"ai-action"` rate limiting, content truncation, and structured JSON evaluation (`needsRefinement`, `summary`, `optimizedPrompt`).
+  - Updated `<MarkdownEditor />` (`src/components/ui/markdown-editor.tsx`) with an **Optimize** header button (`Sparkles` / `Loader2` / `Crown` + Pro tooltip), an **Optimize** preview tab showing the improvement summary, and **Use Updated Prompt** / **Keep Original** confirmation controls.
+  - Wired `enableOptimize`, `isPro`, `optimizeItemTitle`, and `onApplyOptimizedPrompt` exclusively for `prompt` items in `ItemDrawer` (`src/components/items/item-drawer.tsx`, persisting via `updateItem` in view mode and updating draft state in edit mode) and `CreateItemDialog` (`src/components/items/create-item-dialog.tsx`).
+  - Added 9 Vitest unit tests in `src/actions/ai.test.ts` and verified with `npm test` (20 files, 306 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
