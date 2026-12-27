@@ -31,6 +31,7 @@ import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { FileUpload, UploadedFileData } from "@/components/ui/file-upload";
 import { CollectionSelector } from "@/components/items/collection-selector";
 import { AiTagSuggestions } from "@/components/items/ai-tag-suggestions";
+import { AiDescriptionButton } from "@/components/items/ai-description-button";
 import { createItem as createItemAction } from "@/actions/items";
 import { cn } from "@/lib/utils";
 
@@ -546,14 +547,29 @@ function CreateItemForm({ defaultType, isPro, onClose }: CreateItemFormProps) {
                 Optional
               </span>
             </div>
-            <Input
-              id="item-description"
-              type="text"
-              placeholder="Brief summary or context..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              disabled={isSubmitting}
-            />
+            <div className="relative">
+              <Textarea
+                id="item-description"
+                placeholder="Brief summary or context..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                disabled={isSubmitting}
+                rows={3}
+                className={cn("text-sm resize-y", isPro && "pr-9")}
+              />
+              <AiDescriptionButton
+                isPro={isPro}
+                title={title}
+                content={content}
+                url={url}
+                language={language}
+                fileName={fileData?.fileName}
+                type={selectedType}
+                onGenerated={setDescription}
+                disabled={isSubmitting}
+                className="absolute right-2 top-2"
+              />
+            </div>
           </div>
 
           {/* Tags (Optional for all types) */}

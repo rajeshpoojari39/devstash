@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateAutoTags } from "@/actions/ai";
+import { generateAutoTags, generateItemDescription } from "@/actions/ai";
 import * as authModule from "@/lib/auth";
 import * as usageLimitsModule from "@/lib/usage-limits";
 import * as rateLimitModule from "@/lib/rate-limit";
@@ -226,5 +226,245 @@ describe("generateAutoTags server action", () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toContain("Failed to generate tag suggestions");
+  });
+});
+
+describe("generateItemDescription server action", () => {
+  const mockSend = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue("user-pro-1");
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: true,
+    });
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: true,
+      limit: 20,
+      remaining: 19,
+      reset: Date.now() + 3600_000,
+      retryAfterSeconds: 0,
+    });
+    vi.mocked(openRouterModule.getOpenRouterClient).mockReturnValue({
+      chat: { send: mockSend },
+    } as never);
+  });
+
+  it("returns Unauthorized when user is not authenticated", async () => {
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue(null);
+
+    const result = await generateItemDescription({
+      title: "useDebounce Hook",
+      content: "export function useDebounce() {}",
+      url: "",
+      language: "typescript",
+      fileName: "",
+      type: "snippet",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Unauthorized");
+    expect(usageLimitsModule.canUseAiFeature).not.toHaveBeenCalled();
+  });
+
+  it("blocks Free users via canUseAiFeature", async () => {
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: false,
+      reason: "AI features require DevStash Pro. Upgrade in Settings.",
+    });
+
+    const result = await generateItemDescription({
+      title: "useDebounce Hook",
+      content: "export function useDebounce() {}",
+      url: "",
+      language: "typescript",
+      fileName: "",
+      type: "snippet",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("DevStash Pro");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("returns validation error when all source fields are empty", async () => {
+    const result = await generateItemDescription({
+      title: "   ",
+      content: "   ",
+      url: "",
+      language: "typescript",
+      fileName: "",
+      type: "snippet",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Please provide a title, content, URL, or file");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("generates a description using only URL when title is empty (link type)", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              description:
+                "Official Next.js App Router documentation covering routing, layouts, and server components.",
+            }),
+          },
+        },
+      ],
+    });
+
+    const result = await generateItemDescription({
+      title: "",
+      content: "",
+      url: "https://nextjs.org/docs/app",
+      language: "",
+      fileName: "",
+      type: "link",
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: "Official Next.js App Router documentation covering routing, layouts, and server components.",
+    });
+
+    const callArg = mockSend.mock.calls[0][0];
+    const userMessage = callArg.chatRequest.messages[1].content as string;
+    expect(userMessage).toContain('<item type="link">');
+    expect(userMessage).toContain("<url>https://nextjs.org/docs/app</url>");
+  });
+
+  it("generates a description using fileName for file/image types", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: '```json\n{"description": "Docker Compose configuration file for local services."}\n```',
+          },
+        },
+      ],
+    });
+
+    const result = await generateItemDescription({
+      title: "",
+      content: "",
+      url: "",
+      language: "",
+      fileName: "docker-compose.yml",
+      type: "file",
+    });
+
+    expect(result).toEqual({
+      success: true,
+      data: "Docker Compose configuration file for local services.",
+    });
+
+    const callArg = mockSend.mock.calls[0][0];
+    const userMessage = callArg.chatRequest.messages[1].content as string;
+    expect(userMessage).toContain('<item type="file">');
+    expect(userMessage).toContain("<fileName>docker-compose.yml</fileName>");
+  });
+
+  it("enforces per-user AI rate limit", async () => {
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: false,
+      limit: 20,
+      remaining: 0,
+      reset: Date.now() + 120_000,
+      retryAfterSeconds: 120,
+    });
+
+    const result = await generateItemDescription({
+      title: "Docker Cleanup",
+      content: "docker system prune -af",
+      url: "",
+      language: "bash",
+      fileName: "",
+      type: "command",
+    });
+
+    expect(rateLimitModule.checkRateLimit).toHaveBeenCalledWith(
+      "ai-action",
+      "user-pro-1",
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate limit");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("truncates content to MAX_AI_CONTENT_CHARS before calling OpenRouter", async () => {
+    const longContent = "b".repeat(3500);
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              description: "A detailed note summarizing system architecture decisions.",
+            }),
+          },
+        },
+      ],
+    });
+
+    await generateItemDescription({
+      title: "Architecture Note",
+      content: longContent,
+      url: "",
+      language: "",
+      fileName: "",
+      type: "note",
+    });
+
+    const callArg = mockSend.mock.calls[0][0];
+    const userMessage = callArg.chatRequest.messages[1].content as string;
+    expect(userMessage).toContain(
+      `<content>${"b".repeat(MAX_AI_CONTENT_CHARS)}</content>`,
+    );
+    expect(userMessage).not.toContain("b".repeat(MAX_AI_CONTENT_CHARS + 1));
+  });
+
+  it("returns friendly error on OpenRouter 429 rate limit error", async () => {
+    mockSend.mockRejectedValue({
+      statusCode: 429,
+      message: "Rate limit exceeded",
+    });
+
+    const result = await generateItemDescription({
+      title: "Prompt Template",
+      content: "Act as a senior code reviewer.",
+      url: "",
+      language: "",
+      fileName: "",
+      type: "prompt",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate-limited");
+  });
+
+  it("returns error when OpenRouter returns empty or invalid description JSON", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({ description: "   " }),
+          },
+        },
+      ],
+    });
+
+    const result = await generateItemDescription({
+      title: "Test Item",
+      content: "content",
+      url: "",
+      language: "",
+      fileName: "",
+      type: "snippet",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Could not parse generated description");
   });
 });

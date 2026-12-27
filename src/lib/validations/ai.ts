@@ -28,3 +28,45 @@ export const aiTagsResponseSchema = z.union([
   }),
   z.array(z.string()),
 ]);
+
+export const generateItemDescriptionSchema = z
+  .object({
+    title: z.string().trim().optional().default(""),
+    content: z.string().optional().default(""),
+    url: z.string().trim().optional().default(""),
+    language: z.string().trim().optional().default(""),
+    fileName: z.string().trim().optional().default(""),
+    type: z
+      .enum([
+        "snippet",
+        "prompt",
+        "command",
+        "note",
+        "link",
+        "file",
+        "image",
+      ])
+      .optional()
+      .default("snippet"),
+  })
+  .refine(
+    (data) =>
+      Boolean(
+        data.title.trim() ||
+          data.content.trim() ||
+          data.url.trim() ||
+          data.fileName.trim(),
+      ),
+    {
+      message:
+        "Please provide a title, content, URL, or file before generating a description.",
+    },
+  );
+
+export type GenerateItemDescriptionInput = z.infer<
+  typeof generateItemDescriptionSchema
+>;
+
+export const aiDescriptionResponseSchema = z.object({
+  description: z.string().trim().min(1),
+});

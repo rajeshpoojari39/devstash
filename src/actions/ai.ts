@@ -9,9 +9,12 @@ import {
   getOpenRouterClient,
 } from "@/lib/ai/openrouter";
 import {
+  aiDescriptionResponseSchema,
   aiTagsResponseSchema,
   generateAutoTagsSchema,
   GenerateAutoTagsInput,
+  generateItemDescriptionSchema,
+  GenerateItemDescriptionInput,
   MAX_AI_CONTENT_CHARS,
 } from "@/lib/validations/ai";
 import type { ActionResult } from "@/lib/validations/item";
@@ -234,6 +237,158 @@ export async function generateAutoTags(
     return {
       success: false,
       error: "Failed to generate tag suggestions. Please try again.",
+    };
+  }
+}
+
+function buildDescriptionContext(input: GenerateItemDescriptionInput): string {
+  const parts: string[] = [];
+
+  if (input.title) {
+    parts.push(`<title>${input.title}</title>`);
+  }
+  if (input.language) {
+    parts.push(`<language>${input.language}</language>`);
+  }
+  if (input.url) {
+    parts.push(`<url>${input.url}</url>`);
+  }
+  if (input.fileName) {
+    parts.push(`<fileName>${input.fileName}</fileName>`);
+  }
+  if (input.content.trim()) {
+    parts.push(
+      `<content>${input.content.slice(0, MAX_AI_CONTENT_CHARS)}</content>`,
+    );
+  }
+
+  return `<item type="${input.type}">\n${parts.join("\n")}\n</item>`;
+}
+
+/**
+ * Generates a concise 1-2 sentence description/summary for an item using OpenRouter.
+ * Works from any available unsaved fields across all item types.
+ * Requires authentication, DevStash Pro subscription, and respects rate limits.
+ */
+export async function generateItemDescription(
+  input: GenerateItemDescriptionInput,
+): Promise<ActionResult<string>> {
+  try {
+    // 1. Authenticate user
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      return {
+        success: false,
+        error: "Unauthorized. Please sign in to use AI features.",
+      };
+    }
+
+    // 2. Enforce Pro-only gating
+    const entitlement = await canUseAiFeature(userId);
+    if (!entitlement.allowed) {
+      return {
+        success: false,
+        error:
+          entitlement.reason ??
+          "AI features require DevStash Pro. Upgrade in Settings.",
+      };
+    }
+
+    // 3. Validate input with Zod
+    const validation = generateItemDescriptionSchema.safeParse(input);
+    if (!validation.success) {
+      const firstIssue = validation.error.issues[0];
+      return {
+        success: false,
+        error: firstIssue
+          ? firstIssue.message
+          : "Invalid input for AI description generation.",
+      };
+    }
+
+    // 4. Enforce per-user AI rate limit
+    const rateLimit = await checkRateLimit("ai-action", userId);
+    if (!rateLimit.success) {
+      const retrySec = Math.max(1, rateLimit.retryAfterSeconds);
+      const minutes = Math.ceil(retrySec / 60);
+      const waitMsg =
+        minutes > 1 ? `${minutes} minutes` : `${retrySec} seconds`;
+      return {
+        success: false,
+        error: `AI rate limit exceeded. Please try again in ${waitMsg}.`,
+      };
+    }
+
+    // 5. Call OpenRouter Chat API (try primary model, fall back to openrouter/free on upstream 429)
+    const client = getOpenRouterClient();
+    const response = await client.chat.send({
+      chatRequest: {
+        models: [AI_MODEL_ID, AI_FALLBACK_MODEL_ID],
+        temperature: 0.2,
+        maxTokens: 300,
+        responseFormat: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'You are a developer knowledge base assistant. Write a concise 1 to 2 sentence description summarizing what this item is or does based on the available details. Return ONLY valid JSON with key "description": a plain text string of 1 to 2 sentences. Do not wrap JSON in markdown code fences.',
+          },
+          {
+            role: "user",
+            content: buildDescriptionContext(validation.data),
+          },
+        ],
+      },
+    });
+
+    const rawText = extractTextContent(response.choices?.[0]?.message?.content);
+    if (!rawText) {
+      console.warn(
+        "Empty AI response from OpenRouter:",
+        JSON.stringify({
+          model: response.model,
+          finishReason: response.choices?.[0]?.finishReason,
+        }),
+      );
+      return {
+        success: false,
+        error: "AI service returned an empty response. Please try again.",
+      };
+    }
+
+    // 6. Parse & validate JSON response
+    const cleanedText = stripMarkdownFences(rawText);
+    const parsedJson: unknown = JSON.parse(cleanedText);
+    const parsedResult = aiDescriptionResponseSchema.safeParse(parsedJson);
+
+    if (!parsedResult.success) {
+      return {
+        success: false,
+        error: "Could not parse generated description. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      data: parsedResult.data.description,
+    };
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      console.warn(
+        "OpenRouter rate limit error in generateItemDescription:",
+        error,
+      );
+      return {
+        success: false,
+        error:
+          "AI service is temporarily rate-limited. Please try again in a moment.",
+      };
+    }
+
+    console.error("Error in generateItemDescription:", error);
+    return {
+      success: false,
+      error: "Failed to generate description. Please try again.",
     };
   }
 }

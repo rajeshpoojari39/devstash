@@ -49,6 +49,7 @@ import {
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import { CollectionSelector } from "@/components/items/collection-selector";
 import { AiTagSuggestions } from "@/components/items/ai-tag-suggestions";
+import { AiDescriptionButton } from "@/components/items/ai-description-button";
 import type { CreateItemType } from "@/components/items/create-item-dialog";
 import { ItemDetail } from "@/lib/db/items";
 import {
@@ -654,14 +655,28 @@ function ItemDrawerContent({
             >
               Description
             </label>
-            <Textarea
-              id="edit-item-description"
-              value={editDescription}
-              onChange={(e) => setEditDescription(e.target.value)}
-              placeholder="Add an optional description..."
-              rows={3}
-              className="text-sm resize-y"
-            />
+            <div className="relative">
+              <Textarea
+                id="edit-item-description"
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Add an optional description..."
+                rows={3}
+                className={cn("text-sm resize-y", isPro && "pr-9")}
+              />
+              <AiDescriptionButton
+                isPro={isPro}
+                title={editTitle}
+                content={editContent}
+                url={editUrl}
+                language={editLanguage}
+                fileName={item.fileName ?? undefined}
+                type={(normalizedTypeName as CreateItemType) || "snippet"}
+                onGenerated={setEditDescription}
+                disabled={isSaving}
+                className="absolute right-2 top-2"
+              />
+            </div>
           </div>
 
           {/* Content Input (snippet, prompt, command, note) */}
