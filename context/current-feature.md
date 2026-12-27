@@ -1,25 +1,16 @@
-# Current Feature: AI Description Generation
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Add an icon button on the description input in both `CreateItemDialog` and `ItemDrawer` (edit mode) to generate a concise 1–2 sentence description/summary.
-- Read directly from current unsaved form fields (title, content, URL, language, file name, item type, etc.) without requiring the item to be saved first.
-- Support all item/content types (`snippet`, `prompt`, `command`, `note`, `link`, `file`, `image`) using whatever metadata or content is currently available.
-- Implement a `generateItemDescription` server action in `src/actions/ai.ts` with Zod input/output validation in `src/lib/validations/ai.ts`, leveraging the existing OpenRouter client (`src/lib/ai/openrouter.ts`), Pro entitlement check (`canUseAiFeature`), and rate limiting (`checkRateLimit`).
-- Handle loading states, missing/insufficient input states, and user feedback via toast/inline messages, plus Vitest unit tests for the server action and validation schema.
+<!-- Goals & requirements -->
 
 ## Notes
 
-- **Existing AI Pattern**: Follow the architecture established by `generateAutoTags` in `src/actions/ai.ts`, `src/lib/ai/openrouter.ts`, and `src/lib/validations/ai.ts` (including auth check, `canUseAiFeature`, `checkRateLimit`, primary + fallback OpenRouter model).
-- **UI Integration**:
-  - `src/components/items/create-item-dialog.tsx` (description field during item creation)
-  - `src/components/items/item-drawer.tsx` (description field in edit mode)
-  - Reference `src/components/items/ai-tag-suggestions.tsx` for Pro gating / UX conventions.
-- **Content Types**: Must gracefully handle text-based types (`snippet`, `prompt`, `command`, `note`), URL-based types (`link`), and file-based types (`file`, `image`) using available fields (`title`, `content`, `url`, `language`, `fileName`, `type`).
+<!-- Any extra notes -->
 
 ## History
 
@@ -467,3 +458,9 @@ In Progress
   - Created `generateAutoTags` server action (`src/actions/ai.ts`) with auth (`getAuthenticatedUserId`), Pro gating, Zod validation, per-user rate limiting, 2,000-char content truncation, XML prompt delimiters, markdown fence stripping, flexible JSON parsing (`{"tags": [...]}` or `[...]`), lowercase/trim normalization, and 429/error handling.
   - Built reusable `<AiTagSuggestions />` (`src/components/items/ai-tag-suggestions.tsx`) with `Sparkles` `ghost` button, accept (`Check`) / reject (`X`) badge controls, duplicate-safe tag appending, `sonner` toast error handling, and Pro-only visibility, integrated into `CreateItemDialog` and `ItemDrawer` edit mode across all authenticated layouts.
   - Added Vitest unit tests in `src/actions/ai.test.ts` and `src/lib/usage-limits.test.ts` and verified with `npm test` (20 files, 280 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
+
+- **AI Description Generation (2026-12-27)**
+  - Added `generateItemDescriptionSchema` and `aiDescriptionResponseSchema` in `src/lib/validations/ai.ts` accepting unsaved form fields (`title`, `content`, `url`, `language`, `fileName`, `type`) across all 7 item types (`snippet`, `prompt`, `command`, `note`, `link`, `file`, `image`).
+  - Implemented `generateItemDescription` server action in `src/actions/ai.ts` with NextAuth authentication, Pro gating (`canUseAiFeature`), Zod validation, per-user `"ai-action"` rate limiting, content truncation, and OpenRouter chat completion returning a concise 1–2 sentence summary.
+  - Built reusable `<AiDescriptionButton />` (`src/components/items/ai-description-button.tsx`) and integrated it into the 3-row `Textarea` description fields of both `CreateItemDialog` (`src/components/items/create-item-dialog.tsx`) and `ItemDrawer` edit mode (`src/components/items/item-drawer.tsx`).
+  - Added 9 Vitest unit tests in `src/actions/ai.test.ts` and verified with `npm test` (20 files, 289 passing tests), `npm run lint`, and `npx next build --webpack`.
