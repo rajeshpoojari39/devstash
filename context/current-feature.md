@@ -1,29 +1,16 @@
-# Current Feature: AI Explain Code
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Create an `explainCode` server action with auth, Pro gating, Zod validation, and rate limiting
-- Add an "Explain" button (`Sparkles` icon) to the code editor window controls header (next to Copy button)
-- Show the Explain button only for `snippet` and `command` item types in the item drawer read view (not in create/edit forms)
-- After generating, show `Code` / `Explain` tabs in the editor header to toggle between views
-- Render the explanation as markdown in the same container space as the code editor
-- Keep explanations concise (~200-300 words) covering what the code does and key concepts
-- Display a loading state (`Loader2` spinner) while generating
-- Enforce Pro gating in UI: show `Crown` icon + tooltip (`"AI features require Pro subscription"`) for free users
-- Handle errors via toast (Pro gating, rate limit, AI service errors)
-- Follow existing codebase patterns and add unit tests for the `explainCode` server action
+<!-- Goals & requirements -->
 
 ## Notes
 
-- Explanations are not saved to the database — regenerated on each click
-- Not available in create/edit forms, only in the item drawer read view
-- `isPro` needs to be passed as a prop to the item drawer / code editor
-- Uses OpenRouter for AI-powered code explanation
-- See `docs/ai-integration-plan.md` and `context/features/ai-explain-spec.md` for full architectural context
+<!-- Any extra notes -->
 
 ## History
 
@@ -477,3 +464,9 @@ In Progress
   - Implemented `generateItemDescription` server action in `src/actions/ai.ts` with NextAuth authentication, Pro gating (`canUseAiFeature`), Zod validation, per-user `"ai-action"` rate limiting, content truncation, and OpenRouter chat completion returning a concise 1–2 sentence summary.
   - Built reusable `<AiDescriptionButton />` (`src/components/items/ai-description-button.tsx`) and integrated it into the 3-row `Textarea` description fields of both `CreateItemDialog` (`src/components/items/create-item-dialog.tsx`) and `ItemDrawer` edit mode (`src/components/items/item-drawer.tsx`).
   - Added 9 Vitest unit tests in `src/actions/ai.test.ts` and verified with `npm test` (20 files, 289 passing tests), `npm run lint`, and `npx next build --webpack`.
+
+- **AI Explain Code (2026-12-27)**
+  - Added `explainCodeSchema` (`src/lib/validations/ai.ts`) and `explainCode` server action (`src/actions/ai.ts`) with NextAuth authentication, Pro gating (`canUseAiFeature`), Zod validation, per-user `"ai-action"` rate limiting, content truncation, and OpenRouter markdown explanation generation.
+  - Extracted shared `<MarkdownContent />` (`src/components/ui/markdown-content.tsx`) from `<MarkdownEditor />` (`src/components/ui/markdown-editor.tsx`) and updated `<CodeEditor />` (`src/components/ui/code-editor.tsx`) with the **Explain** button (`Sparkles` / `Loader2` / `Crown` + Pro tooltip), **Code** / **Explain** header tabs, inline markdown rendering, and `toast` error handling.
+  - Wired `enableExplain`, `isPro`, `explainItemType`, and `explainItemTitle` in `ItemDrawer` (`src/components/items/item-drawer.tsx`) read view for `snippet` and `command` items only.
+  - Added 8 Vitest unit tests in `src/actions/ai.test.ts` and verified with `npm test` (20 files, 297 passing tests), `npx tsc --noEmit`, `npm run lint`, and `npx next build --webpack`.
