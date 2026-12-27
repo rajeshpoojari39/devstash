@@ -82,3 +82,23 @@ export const explainCodeSchema = z.object({
 });
 
 export type ExplainCodeInput = z.infer<typeof explainCodeSchema>;
+
+export const optimizePromptSchema = z.object({
+  prompt: z
+    .string()
+    .trim()
+    .min(1, "Prompt content is required to optimize."),
+  title: z.string().trim().optional().default(""),
+});
+
+export type OptimizePromptInput = z.infer<typeof optimizePromptSchema>;
+
+export const aiOptimizePromptResponseSchema = z.object({
+  needsRefinement: z.boolean(),
+  summary: z.string().trim().min(1),
+  optimizedPrompt: z.string().trim().min(1),
+});
+
+export type OptimizePromptResult = z.infer<
+  typeof aiOptimizePromptResponseSchema
+>;

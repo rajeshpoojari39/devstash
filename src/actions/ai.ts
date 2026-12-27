@@ -10,6 +10,7 @@ import {
 } from "@/lib/ai/openrouter";
 import {
   aiDescriptionResponseSchema,
+  aiOptimizePromptResponseSchema,
   aiTagsResponseSchema,
   explainCodeSchema,
   ExplainCodeInput,
@@ -18,6 +19,9 @@ import {
   generateItemDescriptionSchema,
   GenerateItemDescriptionInput,
   MAX_AI_CONTENT_CHARS,
+  optimizePromptSchema,
+  OptimizePromptInput,
+  OptimizePromptResult,
 } from "@/lib/validations/ai";
 import type { ActionResult } from "@/lib/validations/item";
 
@@ -522,6 +526,158 @@ export async function explainCode(
     return {
       success: false,
       error: "Failed to explain code. Please try again.",
+    };
+  }
+}
+
+function buildOptimizePromptContext(input: OptimizePromptInput): string {
+  const parts: string[] = [];
+
+  if (input.title) {
+    parts.push(`<title>${input.title}</title>`);
+  }
+
+  parts.push(
+    `<prompt>${input.prompt.slice(0, MAX_AI_CONTENT_CHARS)}</prompt>`,
+  );
+
+  return `<item type="prompt">\n${parts.join("\n")}\n</item>`;
+}
+
+/**
+ * Evaluates a developer prompt and returns a refined version when improvements are needed.
+ * Requires authentication, DevStash Pro subscription, and respects rate limits.
+ */
+export async function optimizePrompt(
+  input: OptimizePromptInput,
+): Promise<ActionResult<OptimizePromptResult>> {
+  try {
+    // 1. Authenticate user
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      return {
+        success: false,
+        error: "Unauthorized. Please sign in to use AI features.",
+      };
+    }
+
+    // 2. Enforce Pro-only gating
+    const entitlement = await canUseAiFeature(userId);
+    if (!entitlement.allowed) {
+      return {
+        success: false,
+        error:
+          entitlement.reason ??
+          "AI features require DevStash Pro. Upgrade in Settings.",
+      };
+    }
+
+    // 3. Validate input with Zod
+    const validation = optimizePromptSchema.safeParse(input);
+    if (!validation.success) {
+      const firstIssue = validation.error.issues[0];
+      return {
+        success: false,
+        error: firstIssue
+          ? firstIssue.message
+          : "Invalid input for prompt optimization.",
+      };
+    }
+
+    // 4. Enforce per-user AI rate limit
+    const rateLimit = await checkRateLimit("ai-action", userId);
+    if (!rateLimit.success) {
+      const retrySec = Math.max(1, rateLimit.retryAfterSeconds);
+      const minutes = Math.ceil(retrySec / 60);
+      const waitMsg =
+        minutes > 1 ? `${minutes} minutes` : `${retrySec} seconds`;
+      return {
+        success: false,
+        error: `AI rate limit exceeded. Please try again in ${waitMsg}.`,
+      };
+    }
+
+    // 5. Call OpenRouter Chat API (try primary model, fall back to openrouter/free on upstream 429)
+    const client = getOpenRouterClient();
+    const response = await client.chat.send({
+      chatRequest: {
+        models: [AI_MODEL_ID, AI_FALLBACK_MODEL_ID],
+        temperature: 0.3,
+        maxTokens: 1200,
+        messages: [
+          {
+            role: "system",
+            content:
+              'You are an expert prompt engineer. Inspect the provided prompt and evaluate whether it can be meaningfully improved for clarity, specificity, structure, role/context, constraints, or output format. Preserve the user\'s original intent and any placeholders/variables (like {{variable}} or [placeholder]). Return ONLY a valid JSON object with keys: "needsRefinement" (boolean: true if refinement improves the prompt, false if it is already clear and well-structured), "summary" (1-2 concise sentences explaining what was improved or why the prompt is already solid), and "optimizedPrompt" (string: the refined markdown prompt, or the original prompt if needsRefinement is false). Do not wrap the JSON in markdown code fences or include any extra text.',
+          },
+          {
+            role: "user",
+            content: buildOptimizePromptContext(validation.data),
+          },
+        ],
+      },
+    });
+
+    const rawText = extractTextContent(
+      response.choices?.[0]?.message?.content,
+    ).trim();
+
+    if (!rawText) {
+      console.warn(
+        "Empty AI response from OpenRouter:",
+        JSON.stringify({
+          model: response.model,
+          finishReason: response.choices?.[0]?.finishReason,
+        }),
+      );
+      return {
+        success: false,
+        error: "AI service returned an empty response. Please try again.",
+      };
+    }
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(stripMarkdownFences(rawText));
+    } catch {
+      console.warn(
+        "Failed to parse JSON from optimizePrompt AI response:",
+        rawText,
+      );
+      return {
+        success: false,
+        error:
+          "Could not parse optimized prompt from AI response. Please try again.",
+      };
+    }
+
+    const parsedResult = aiOptimizePromptResponseSchema.safeParse(parsedJson);
+    if (!parsedResult.success) {
+      return {
+        success: false,
+        error:
+          "Could not parse optimized prompt from AI response. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      data: parsedResult.data,
+    };
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      console.warn("OpenRouter rate limit error in optimizePrompt:", error);
+      return {
+        success: false,
+        error:
+          "AI service is temporarily rate-limited. Please try again in a moment.",
+      };
+    }
+
+    console.error("Error in optimizePrompt:", error);
+    return {
+      success: false,
+      error: "Failed to optimize prompt. Please try again.",
     };
   }
 }

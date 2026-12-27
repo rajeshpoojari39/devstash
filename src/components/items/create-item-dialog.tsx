@@ -517,6 +517,9 @@ function CreateItemForm({ defaultType, isPro, onClose }: CreateItemFormProps) {
                   onChange={setContent}
                   minHeight={180}
                   maxHeight={320}
+                  enableOptimize={selectedType === "prompt"}
+                  isPro={isPro}
+                  optimizeItemTitle={title}
                   placeholder={
                     selectedType === "prompt"
                       ? "Act as a principal software engineer. Review the following code for security and performance..."

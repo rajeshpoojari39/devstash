@@ -3,6 +3,7 @@ import {
   generateAutoTags,
   generateItemDescription,
   explainCode,
+  optimizePrompt,
 } from "@/actions/ai";
 import * as authModule from "@/lib/auth";
 import * as usageLimitsModule from "@/lib/usage-limits";
@@ -653,5 +654,210 @@ describe("explainCode server action", () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toContain("empty response");
+  });
+});
+
+describe("optimizePrompt server action", () => {
+  const mockSend = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue("user-pro-1");
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: true,
+    });
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: true,
+      limit: 20,
+      remaining: 19,
+      reset: Date.now() + 3600_000,
+      retryAfterSeconds: 0,
+    });
+    vi.mocked(openRouterModule.getOpenRouterClient).mockReturnValue({
+      chat: { send: mockSend },
+    } as never);
+  });
+
+  it("returns Unauthorized when user is not authenticated", async () => {
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue(null);
+
+    const result = await optimizePrompt({
+      prompt: "Review this code",
+      title: "Code Review",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Unauthorized");
+    expect(usageLimitsModule.canUseAiFeature).not.toHaveBeenCalled();
+  });
+
+  it("blocks Free users via canUseAiFeature", async () => {
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: false,
+      reason: "AI features require DevStash Pro. Upgrade in Settings.",
+    });
+
+    const result = await optimizePrompt({
+      prompt: "Write unit tests",
+      title: "Tests",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("DevStash Pro");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("returns validation error when prompt is empty", async () => {
+    const result = await optimizePrompt({
+      prompt: "   ",
+      title: "Empty prompt",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Prompt content is required");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("enforces per-user AI rate limit", async () => {
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: false,
+      limit: 20,
+      remaining: 0,
+      reset: Date.now() + 180_000,
+      retryAfterSeconds: 180,
+    });
+
+    const result = await optimizePrompt({
+      prompt: "Summarize this PR",
+      title: "PR Summary",
+    });
+
+    expect(rateLimitModule.checkRateLimit).toHaveBeenCalledWith(
+      "ai-action",
+      "user-pro-1",
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate limit");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("returns refined prompt when needsRefinement is true", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              needsRefinement: true,
+              summary:
+                "Added a clear expert role, specific review criteria, and structured output format.",
+              optimizedPrompt:
+                "Act as a senior engineer. Review the following code for bugs, security risks, and performance issues. Return findings as bullet points.",
+            }),
+          },
+        },
+      ],
+    });
+
+    const result = await optimizePrompt({
+      prompt: "Review this code",
+      title: "Code Review",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({
+      needsRefinement: true,
+      summary:
+        "Added a clear expert role, specific review criteria, and structured output format.",
+      optimizedPrompt:
+        "Act as a senior engineer. Review the following code for bugs, security risks, and performance issues. Return findings as bullet points.",
+    });
+  });
+
+  it("parses markdown-fenced JSON when prompt needs no major refinement", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content:
+              '```json\n{"needsRefinement":false,"summary":"The prompt already specifies role, constraints, and output format.","optimizedPrompt":"Act as a SQL expert. Optimize the query below."}\n```',
+          },
+        },
+      ],
+    });
+
+    const result = await optimizePrompt({
+      prompt: "Act as a SQL expert. Optimize the query below.",
+      title: "SQL Optimizer",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.needsRefinement).toBe(false);
+    expect(result.data?.optimizedPrompt).toBe(
+      "Act as a SQL expert. Optimize the query below.",
+    );
+  });
+
+  it("truncates prompt exceeding MAX_AI_CONTENT_CHARS", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              needsRefinement: true,
+              summary: "Condensed and clarified instructions.",
+              optimizedPrompt: "Refined prompt",
+            }),
+          },
+        },
+      ],
+    });
+
+    const longPrompt = "p".repeat(MAX_AI_CONTENT_CHARS + 500);
+    await optimizePrompt({
+      prompt: longPrompt,
+      title: "Long prompt",
+    });
+
+    const callArg = mockSend.mock.calls[0][0];
+    const userMessage = callArg.chatRequest.messages[1].content as string;
+    expect(userMessage).toContain(
+      `<prompt>${"p".repeat(MAX_AI_CONTENT_CHARS)}</prompt>`,
+    );
+    expect(userMessage).not.toContain("p".repeat(MAX_AI_CONTENT_CHARS + 1));
+  });
+
+  it("returns friendly error on OpenRouter 429 rate limit error", async () => {
+    mockSend.mockRejectedValue({
+      statusCode: 429,
+      message: "Rate limit exceeded",
+    });
+
+    const result = await optimizePrompt({
+      prompt: "Explain this error",
+      title: "Error Explainer",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate-limited");
+  });
+
+  it("returns error when OpenRouter returns invalid JSON", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: "Not valid JSON at all",
+          },
+        },
+      ],
+    });
+
+    const result = await optimizePrompt({
+      prompt: "Generate tests",
+      title: "Test Gen",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Could not parse optimized prompt");
   });
 });

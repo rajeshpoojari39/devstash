@@ -1,16 +1,23 @@
-# Current Feature
+# Current Feature: Prompt Optimization
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Add an **Optimize** button in the `MarkdownEditor` header for `prompt` item types, matching the placement, styling, and Pro-tier gating of the **Explain** button in `CodeEditor`.
+- Implement Zod validation (`optimizePromptSchema`) in `src/lib/validations/ai.ts` and an authenticated, rate-limited `optimizePrompt` server action in `src/actions/ai.ts`.
+- Inspect the current prompt content (and optional title) to determine if refinement is needed, returning the refined prompt along with a concise summary of improvements (or feedback if no significant changes are needed).
+- Present the optimized prompt to the user and ask if they want to use/apply the updated prompt.
+- Allow the user to accept and apply the updated prompt to the item (persisting to the database when in view mode or updating the form/editor state when in edit/create mode) or dismiss/keep the original.
+- Add Vitest unit tests for `optimizePromptSchema` and `optimizePrompt` covering auth, Pro gating, rate limiting, validation, and AI response handling.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Reference Pattern**: Follow the existing AI feature pattern established by `explainCode` in `src/actions/ai.ts`, `src/lib/validations/ai.ts`, and `src/components/ui/code-editor.tsx` (macOS window header, right-aligned AI action button, Pro tooltip/lock handling, loading state, and tab/preview switching).
+- **UI Integration**: `src/components/ui/markdown-editor.tsx` is used for `prompt` and `note` types in `src/components/items/item-drawer.tsx` (and `create-item-dialog.tsx`). Ensure the **Optimize** button only appears for `prompt` items (not `note` items).
+- **Persistence**: When optimizing from `ItemDrawer` in read-only/view mode, accepting the updated prompt should persist the change (e.g., via `updateItem`) and update the displayed item; in edit mode, it should update the draft content.
 
 ## History
 

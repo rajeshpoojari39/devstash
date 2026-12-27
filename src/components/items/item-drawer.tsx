@@ -315,6 +315,28 @@ function ItemDrawerContent({
     setIsEditing(false);
   };
 
+  const handleApplyOptimizedPrompt = async (optimizedPrompt: string) => {
+    if (!item) return;
+
+    try {
+      const result = await updateItemAction(item.id, {
+        content: optimizedPrompt,
+      });
+
+      if (result.success && result.data) {
+        setItem(result.data);
+        setEditContent(result.data.content || "");
+        toast.success("Prompt updated with optimized version");
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to update prompt");
+      }
+    } catch (err) {
+      console.error("Failed to apply optimized prompt:", err);
+      toast.error("An unexpected error occurred while updating the prompt.");
+    }
+  };
+
   const handleSaveEdit = async () => {
     if (!item || !editTitle.trim()) return;
 
@@ -707,6 +729,13 @@ function ItemDrawerContent({
                   minHeight={200}
                   maxHeight={450}
                   placeholder="Enter markdown content..."
+                  enableOptimize={normalizedTypeName === "prompt"}
+                  isPro={isPro}
+                  optimizeItemTitle={editTitle || item.title}
+                  onApplyOptimizedPrompt={(optimizedPrompt) => {
+                    setEditContent(optimizedPrompt);
+                    toast.success("Updated prompt applied to editor");
+                  }}
                 />
               ) : (
                 <Textarea
@@ -862,6 +891,10 @@ function ItemDrawerContent({
                   readOnly={true}
                   minHeight={100}
                   maxHeight={450}
+                  enableOptimize={normalizedTypeName === "prompt"}
+                  isPro={isPro}
+                  optimizeItemTitle={item.title}
+                  onApplyOptimizedPrompt={handleApplyOptimizedPrompt}
                 />
               )}
 
