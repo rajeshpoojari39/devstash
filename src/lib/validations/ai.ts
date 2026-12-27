@@ -70,3 +70,15 @@ export type GenerateItemDescriptionInput = z.infer<
 export const aiDescriptionResponseSchema = z.object({
   description: z.string().trim().min(1),
 });
+
+export const explainCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "Code is required to generate an explanation."),
+  language: z.string().trim().optional().default(""),
+  type: z.enum(["snippet", "command"]).optional().default("snippet"),
+  title: z.string().trim().optional().default(""),
+});
+
+export type ExplainCodeInput = z.infer<typeof explainCodeSchema>;

@@ -1,16 +1,29 @@
-# Current Feature
+# Current Feature: AI Explain Code
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals & requirements -->
+- Create an `explainCode` server action with auth, Pro gating, Zod validation, and rate limiting
+- Add an "Explain" button (`Sparkles` icon) to the code editor window controls header (next to Copy button)
+- Show the Explain button only for `snippet` and `command` item types in the item drawer read view (not in create/edit forms)
+- After generating, show `Code` / `Explain` tabs in the editor header to toggle between views
+- Render the explanation as markdown in the same container space as the code editor
+- Keep explanations concise (~200-300 words) covering what the code does and key concepts
+- Display a loading state (`Loader2` spinner) while generating
+- Enforce Pro gating in UI: show `Crown` icon + tooltip (`"AI features require Pro subscription"`) for free users
+- Handle errors via toast (Pro gating, rate limit, AI service errors)
+- Follow existing codebase patterns and add unit tests for the `explainCode` server action
 
 ## Notes
 
-<!-- Any extra notes -->
+- Explanations are not saved to the database — regenerated on each click
+- Not available in create/edit forms, only in the item drawer read view
+- `isPro` needs to be passed as a prop to the item drawer / code editor
+- Uses OpenRouter for AI-powered code explanation
+- See `docs/ai-integration-plan.md` and `context/features/ai-explain-spec.md` for full architectural context
 
 ## History
 

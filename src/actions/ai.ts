@@ -11,6 +11,8 @@ import {
 import {
   aiDescriptionResponseSchema,
   aiTagsResponseSchema,
+  explainCodeSchema,
+  ExplainCodeInput,
   generateAutoTagsSchema,
   GenerateAutoTagsInput,
   generateItemDescriptionSchema,
@@ -389,6 +391,137 @@ export async function generateItemDescription(
     return {
       success: false,
       error: "Failed to generate description. Please try again.",
+    };
+  }
+}
+
+function buildExplainCodeContext(input: ExplainCodeInput): string {
+  const parts: string[] = [];
+
+  if (input.title) {
+    parts.push(`<title>${input.title}</title>`);
+  }
+  if (input.language) {
+    parts.push(`<language>${input.language}</language>`);
+  }
+
+  parts.push(
+    `<code>${input.code.slice(0, MAX_AI_CONTENT_CHARS)}</code>`,
+  );
+
+  return `<item type="${input.type}">\n${parts.join("\n")}\n</item>`;
+}
+
+/**
+ * Generates a concise (~200-300 word) markdown explanation for a code snippet or command.
+ * Requires authentication, DevStash Pro subscription, and respects rate limits.
+ */
+export async function explainCode(
+  input: ExplainCodeInput,
+): Promise<ActionResult<string>> {
+  try {
+    // 1. Authenticate user
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      return {
+        success: false,
+        error: "Unauthorized. Please sign in to use AI features.",
+      };
+    }
+
+    // 2. Enforce Pro-only gating
+    const entitlement = await canUseAiFeature(userId);
+    if (!entitlement.allowed) {
+      return {
+        success: false,
+        error:
+          entitlement.reason ??
+          "AI features require DevStash Pro. Upgrade in Settings.",
+      };
+    }
+
+    // 3. Validate input with Zod
+    const validation = explainCodeSchema.safeParse(input);
+    if (!validation.success) {
+      const firstIssue = validation.error.issues[0];
+      return {
+        success: false,
+        error: firstIssue
+          ? firstIssue.message
+          : "Invalid input for code explanation.",
+      };
+    }
+
+    // 4. Enforce per-user AI rate limit
+    const rateLimit = await checkRateLimit("ai-action", userId);
+    if (!rateLimit.success) {
+      const retrySec = Math.max(1, rateLimit.retryAfterSeconds);
+      const minutes = Math.ceil(retrySec / 60);
+      const waitMsg =
+        minutes > 1 ? `${minutes} minutes` : `${retrySec} seconds`;
+      return {
+        success: false,
+        error: `AI rate limit exceeded. Please try again in ${waitMsg}.`,
+      };
+    }
+
+    // 5. Call OpenRouter Chat API (try primary model, fall back to openrouter/free on upstream 429)
+    const client = getOpenRouterClient();
+    const response = await client.chat.send({
+      chatRequest: {
+        models: [AI_MODEL_ID, AI_FALLBACK_MODEL_ID],
+        temperature: 0.2,
+        maxTokens: 700,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a senior developer assistant. Explain what the provided code snippet or terminal command does in concise markdown (~200-300 words). Use short headings and bulleted lists to cover its purpose, step-by-step behavior, and key concepts, flags, or edge cases. Do NOT use markdown tables or raw HTML tags like <br>. Return only clean markdown without wrapping the entire response in a code block.",
+          },
+          {
+            role: "user",
+            content: buildExplainCodeContext(validation.data),
+          },
+        ],
+      },
+    });
+
+    const explanation = extractTextContent(
+      response.choices?.[0]?.message?.content,
+    ).trim();
+
+    if (!explanation) {
+      console.warn(
+        "Empty AI response from OpenRouter:",
+        JSON.stringify({
+          model: response.model,
+          finishReason: response.choices?.[0]?.finishReason,
+        }),
+      );
+      return {
+        success: false,
+        error: "AI service returned an empty response. Please try again.",
+      };
+    }
+
+    return {
+      success: true,
+      data: explanation,
+    };
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      console.warn("OpenRouter rate limit error in explainCode:", error);
+      return {
+        success: false,
+        error:
+          "AI service is temporarily rate-limited. Please try again in a moment.",
+      };
+    }
+
+    console.error("Error in explainCode:", error);
+    return {
+      success: false,
+      error: "Failed to explain code. Please try again.",
     };
   }
 }

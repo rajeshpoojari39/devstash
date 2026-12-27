@@ -846,6 +846,12 @@ function ItemDrawerContent({
                   language={item.language}
                   minHeight={80}
                   maxHeight={400}
+                  enableExplain={true}
+                  isPro={isPro}
+                  explainItemType={
+                    normalizedTypeName === "command" ? "command" : "snippet"
+                  }
+                  explainItemTitle={item.title}
                 />
               )}
 

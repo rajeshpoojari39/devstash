@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateAutoTags, generateItemDescription } from "@/actions/ai";
+import {
+  generateAutoTags,
+  generateItemDescription,
+  explainCode,
+} from "@/actions/ai";
 import * as authModule from "@/lib/auth";
 import * as usageLimitsModule from "@/lib/usage-limits";
 import * as rateLimitModule from "@/lib/rate-limit";
@@ -466,5 +470,188 @@ describe("generateItemDescription server action", () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toContain("Could not parse generated description");
+  });
+});
+
+describe("explainCode server action", () => {
+  const mockSend = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue("user-pro-1");
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: true,
+    });
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: true,
+      limit: 20,
+      remaining: 19,
+      reset: Date.now() + 3600_000,
+      retryAfterSeconds: 0,
+    });
+    vi.mocked(openRouterModule.getOpenRouterClient).mockReturnValue({
+      chat: { send: mockSend },
+    } as never);
+  });
+
+  it("returns Unauthorized when user is not authenticated", async () => {
+    vi.mocked(authModule.getAuthenticatedUserId).mockResolvedValue(null);
+
+    const result = await explainCode({
+      code: "const x = 1;",
+      language: "typescript",
+      type: "snippet",
+      title: "Const assignment",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Unauthorized");
+    expect(usageLimitsModule.canUseAiFeature).not.toHaveBeenCalled();
+  });
+
+  it("blocks Free users via canUseAiFeature", async () => {
+    vi.mocked(usageLimitsModule.canUseAiFeature).mockResolvedValue({
+      allowed: false,
+      reason: "AI features require DevStash Pro. Upgrade in Settings.",
+    });
+
+    const result = await explainCode({
+      code: "git rebase -i HEAD~3",
+      language: "bash",
+      type: "command",
+      title: "Interactive Rebase",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("DevStash Pro");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("returns validation error when code is empty", async () => {
+    const result = await explainCode({
+      code: "   ",
+      language: "typescript",
+      type: "snippet",
+      title: "Empty snippet",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Code is required");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("enforces per-user AI rate limit", async () => {
+    vi.mocked(rateLimitModule.checkRateLimit).mockResolvedValue({
+      success: false,
+      limit: 20,
+      remaining: 0,
+      reset: Date.now() + 300_000,
+      retryAfterSeconds: 300,
+    });
+
+    const result = await explainCode({
+      code: "docker compose up -d",
+      language: "bash",
+      type: "command",
+      title: "Start containers",
+    });
+
+    expect(rateLimitModule.checkRateLimit).toHaveBeenCalledWith(
+      "ai-action",
+      "user-pro-1",
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate limit");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("returns markdown explanation for valid snippet or command", async () => {
+    const markdownResponse =
+      "### Overview\n\nThis command starts all services defined in `docker-compose.yml` in detached mode (`-d`).";
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: markdownResponse,
+          },
+        },
+      ],
+    });
+
+    const result = await explainCode({
+      code: "docker compose up -d",
+      language: "bash",
+      type: "command",
+      title: "Start containers",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data).toBe(markdownResponse);
+  });
+
+  it("truncates code exceeding MAX_AI_CONTENT_CHARS", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: "Explains the truncated code.",
+          },
+        },
+      ],
+    });
+
+    const longCode = "c".repeat(MAX_AI_CONTENT_CHARS + 500);
+    await explainCode({
+      code: longCode,
+      language: "typescript",
+      type: "snippet",
+      title: "Long snippet",
+    });
+
+    const callArg = mockSend.mock.calls[0][0];
+    const userMessage = callArg.chatRequest.messages[1].content as string;
+    expect(userMessage).toContain(
+      `<code>${"c".repeat(MAX_AI_CONTENT_CHARS)}</code>`,
+    );
+    expect(userMessage).not.toContain("c".repeat(MAX_AI_CONTENT_CHARS + 1));
+  });
+
+  it("returns friendly error on OpenRouter 429 rate limit error", async () => {
+    mockSend.mockRejectedValue({
+      statusCode: 429,
+      message: "Rate limit exceeded",
+    });
+
+    const result = await explainCode({
+      code: "const a = 1;",
+      language: "typescript",
+      type: "snippet",
+      title: "Test",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate-limited");
+  });
+
+  it("returns error when OpenRouter returns empty content", async () => {
+    mockSend.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: "   ",
+          },
+        },
+      ],
+    });
+
+    const result = await explainCode({
+      code: "const a = 1;",
+      language: "typescript",
+      type: "snippet",
+      title: "Test",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("empty response");
   });
 });
