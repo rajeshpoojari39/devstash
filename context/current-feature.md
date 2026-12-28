@@ -476,3 +476,11 @@ Not Started
   - Updated `<MarkdownEditor />` (`src/components/ui/markdown-editor.tsx`) with an **Optimize** header button (`Sparkles` / `Loader2` / `Crown` + Pro tooltip), an **Optimize** preview tab showing the improvement summary, and **Use Updated Prompt** / **Keep Original** confirmation controls.
   - Wired `enableOptimize`, `isPro`, `optimizeItemTitle`, and `onApplyOptimizedPrompt` exclusively for `prompt` items in `ItemDrawer` (`src/components/items/item-drawer.tsx`, persisting via `updateItem` in view mode and updating draft state in edit mode) and `CreateItemDialog` (`src/components/items/create-item-dialog.tsx`).
   - Added 9 Vitest unit tests in `src/actions/ai.test.ts` and verified with `npm test` (20 files, 306 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
+
+- **UI Layout Audit & Fixes (2026-12-28)**
+  - Extracted shared `<GitHubOAuthButton />` (`src/components/auth/github-oauth-button.tsx`) and added GitHub OAuth sign-up + email divider to `/register` (`src/components/auth/register-form.tsx`) while reusing it in `src/components/auth/sign-in-form.tsx`.
+  - Unified `/forgot-password` (`src/app/forgot-password/page.tsx`, `src/components/auth/forgot-password-form.tsx`) with `HomepageNavbar` and consistent card header layout matching `/sign-in` and `/register`.
+  - Fixed `ScrollReveal` (`src/components/homepage/scroll-reveal.tsx`) with viewport-entry/scroll fallback (`threshold: 0`, `rootMargin: "0px 0px 40px 0px"`) so `#cta` reliably reveals on scroll, and constrained mobile code block overflow in `src/components/homepage/ai-section.tsx`.
+  - Increased tap/click target heights (`>= 32px`) across homepage navbar links (`src/components/homepage/homepage-navbar.tsx`), footer links (`src/components/homepage/homepage-footer.tsx`), pricing billing toggle (`src/components/homepage/pricing-section.tsx`), and inline auth links.
+  - Added `suppressHydrationWarning` to `InputPrimitive` (`src/components/ui/input.tsx`) and dark-mode `-webkit-autofill` rules in `src/app/globals.css`.
+  - Verified with `npm test` (20 files, 306 passing tests), `npm run lint`, `npx tsc --noEmit`, and live Playwright re-verification on desktop (`1440×900`) and mobile (`375×812`).

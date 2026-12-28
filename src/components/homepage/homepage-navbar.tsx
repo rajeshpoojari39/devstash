@@ -54,12 +54,12 @@ export function HomepageNavbar({ isAuthenticated = false }: HomepageNavbarProps)
         </Link>
 
         <nav className="hidden md:block" aria-label="Primary">
-          <ul className="flex items-center gap-8">
+          <ul className="flex items-center gap-4">
             {HOMEPAGE_NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href.startsWith("#") ? `/${link.href}` : link.href}
-                  className="text-[0.925rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-9 items-center px-2 py-1.5 text-[0.925rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {link.label}
                 </Link>

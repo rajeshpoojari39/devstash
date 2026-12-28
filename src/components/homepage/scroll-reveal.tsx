@@ -20,12 +20,18 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
     const el = ref.current;
     if (!el) return;
 
+    const reveal = () => setIsVisible(true);
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-      const id = window.requestAnimationFrame(() => setIsVisible(true));
+    if (
+      prefersReducedMotion ||
+      !("IntersectionObserver" in window) ||
+      el.getBoundingClientRect().top <= window.innerHeight + 40
+    ) {
+      const id = window.requestAnimationFrame(reveal);
       return () => window.cancelAnimationFrame(id);
     }
 
@@ -33,16 +39,28 @@ export function ScrollReveal({ children, className }: ScrollRevealProps) {
       (entries, obs) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setIsVisible(true);
+            reveal();
             obs.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0, rootMargin: "0px 0px 40px 0px" }
     );
 
+    const handleScroll = () => {
+      if (el.getBoundingClientRect().top <= window.innerHeight + 40) {
+        reveal();
+        observer.disconnect();
+        window.removeEventListener("scroll", handleScroll);
+      }
+    };
+
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   return (

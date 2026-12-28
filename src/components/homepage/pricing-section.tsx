@@ -54,15 +54,15 @@ export function PricingSection({ isAuthenticated }: PricingSectionProps) {
                 aria-label="Toggle yearly billing"
                 onClick={() => setIsYearly((prev) => !prev)}
                 className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-indigo-500",
+                  "relative inline-flex h-8 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-indigo-500",
                   isYearly ? "bg-indigo-500" : "bg-white/15"
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "size-4.5 rounded-full bg-white transition-transform",
-                    isYearly ? "translate-x-5.5" : "translate-x-0.75"
+                    "size-6 rounded-full bg-white transition-transform",
+                    isYearly ? "translate-x-5" : "translate-x-1"
                   )}
                 />
               </button>

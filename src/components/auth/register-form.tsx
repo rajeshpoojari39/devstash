@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import {
   User,
   Mail,
@@ -24,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { GitHubOAuthButton } from "@/components/auth/github-oauth-button";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -32,6 +34,7 @@ export function RegisterForm() {
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isGitHubLoading, setIsGitHubLoading] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
   // Post-registration verification state
@@ -144,6 +147,17 @@ export function RegisterForm() {
       });
     } finally {
       setIsResending(false);
+    }
+  }
+
+  async function handleGitHubSignUp() {
+    try {
+      setIsGitHubLoading(true);
+      setErrorMessage(null);
+      await signIn("github", { callbackUrl: "/dashboard" });
+    } catch {
+      setErrorMessage("Could not connect with GitHub. Please try again.");
+      setIsGitHubLoading(false);
     }
   }
 
@@ -268,6 +282,14 @@ export function RegisterForm() {
           </div>
         )}
 
+        {/* GitHub OAuth Button & Divider */}
+        <GitHubOAuthButton
+          label="Sign up with GitHub"
+          isLoading={isGitHubLoading}
+          disabled={isLoading}
+          onClick={handleGitHubSignUp}
+        />
+
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="space-y-1.5">
             <Label htmlFor="name">Full Name</Label>
@@ -281,7 +303,7 @@ export function RegisterForm() {
                 onChange={(e) => setName(e.target.value)}
                 required
                 autoComplete="name"
-                disabled={isLoading}
+                disabled={isLoading || isGitHubLoading}
                 className="pl-9 h-9"
               />
             </div>
@@ -299,7 +321,7 @@ export function RegisterForm() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
-                disabled={isLoading}
+                disabled={isLoading || isGitHubLoading}
                 className="pl-9 h-9"
               />
             </div>
@@ -317,7 +339,7 @@ export function RegisterForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 autoComplete="new-password"
-                disabled={isLoading}
+                disabled={isLoading || isGitHubLoading}
                 className="pl-9 h-9"
               />
             </div>
@@ -335,7 +357,7 @@ export function RegisterForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 autoComplete="new-password"
-                disabled={isLoading}
+                disabled={isLoading || isGitHubLoading}
                 className="pl-9 h-9"
               />
             </div>
@@ -344,7 +366,7 @@ export function RegisterForm() {
           <Button
             type="submit"
             className="w-full h-10 mt-2 font-medium bg-white text-black hover:bg-neutral-200 cursor-pointer"
-            disabled={isLoading}
+            disabled={isLoading || isGitHubLoading}
           >
             {isLoading ? (
               <>
@@ -363,7 +385,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             href="/sign-in"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors"
+            className="inline-flex min-h-8 items-center py-1 font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors"
           >
             Sign in
           </Link>

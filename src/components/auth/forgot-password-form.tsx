@@ -20,7 +20,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DevStashLogo } from "@/components/brand/logo";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -76,15 +75,7 @@ export function ForgotPasswordForm() {
   if (isSubmitted) {
     return (
       <Card className="w-full max-w-md border-border/80 bg-card/95 shadow-xl backdrop-blur">
-        <CardHeader className="space-y-3 text-center pb-4">
-          <div className="flex justify-center">
-            <Link
-              href="/dashboard"
-              className="transition-transform hover:scale-105"
-            >
-              <DevStashLogo size="lg" showText={true} />
-            </Link>
-          </div>
+        <CardHeader className="text-center pb-4">
           <div>
             <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight">
               Check your inbox
@@ -147,15 +138,7 @@ export function ForgotPasswordForm() {
   // Initial Request Form
   return (
     <Card className="w-full max-w-md border-border/80 bg-card/95 shadow-xl backdrop-blur">
-      <CardHeader className="space-y-3 text-center pb-4">
-        <div className="flex justify-center">
-          <Link
-            href="/dashboard"
-            className="transition-transform hover:scale-105"
-          >
-            <DevStashLogo size="lg" showText={true} />
-          </Link>
-        </div>
+      <CardHeader className="text-center pb-4">
         <div>
           <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight">
             Forgot password?
@@ -216,7 +199,7 @@ export function ForgotPasswordForm() {
           Remember your password?{" "}
           <Link
             href="/sign-in"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors"
+            className="inline-flex min-h-8 items-center py-1 font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors"
           >
             Back to Sign In
           </Link>

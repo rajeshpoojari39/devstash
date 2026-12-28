@@ -12,7 +12,7 @@ export function AiSection() {
   return (
     <section
       id="ai"
-      className="border-y border-border/80 py-22"
+      className="overflow-x-hidden border-y border-border/80 py-22"
       style={{
         background:
           "linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(99, 102, 241, 0.03), rgba(255, 255, 255, 0.015))",
@@ -61,7 +61,7 @@ export function AiSection() {
               </span>
             </div>
 
-            <pre className="overflow-x-auto p-4 font-mono text-[0.75rem] leading-[1.65] text-slate-200 sm:p-5 sm:text-[0.8rem]">
+            <pre className="w-full max-w-full overflow-x-auto p-4 font-mono text-[0.75rem] leading-[1.65] text-slate-200 sm:p-5 sm:text-[0.8rem]">
               <code>
                 <span className="text-purple-400">export async function</span>{" "}
                 <span className="text-blue-400">checkRateLimit</span>(ip:{" "}
