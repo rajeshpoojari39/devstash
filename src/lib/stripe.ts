@@ -45,6 +45,6 @@ export function getStripePriceId(interval: BillingInterval): string {
  * Returns the application's base URL for Stripe checkout and portal redirects.
  */
 export function getAppBaseUrl(): string {
-  const rawUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const rawUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   return rawUrl.replace(/\/+$/, "");
 }

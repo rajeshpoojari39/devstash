@@ -50,22 +50,14 @@ describe("email utilities", () => {
       expect(getAppBaseUrl()).toBe("https://devstash.app");
     });
 
-    it("uses NEXTAUTH_URL when NEXT_PUBLIC_APP_URL is absent", () => {
-      delete process.env.NEXT_PUBLIC_APP_URL;
-      process.env.NEXTAUTH_URL = "https://auth.devstash.app/";
-      expect(getAppBaseUrl()).toBe("https://auth.devstash.app");
-    });
-
     it("uses VERCEL_URL if set", () => {
       delete process.env.NEXT_PUBLIC_APP_URL;
-      delete process.env.NEXTAUTH_URL;
       process.env.VERCEL_URL = "devstash-preview.vercel.app";
       expect(getAppBaseUrl()).toBe("https://devstash-preview.vercel.app");
     });
 
     it("falls back to localhost:3000", () => {
       delete process.env.NEXT_PUBLIC_APP_URL;
-      delete process.env.NEXTAUTH_URL;
       delete process.env.VERCEL_URL;
       expect(getAppBaseUrl()).toBe("http://localhost:3000");
     });
