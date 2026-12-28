@@ -20,8 +20,4 @@ export const updateCollectionSchema = collectionMetadataSchema;
 export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
 export type UpdateCollectionInput = z.infer<typeof updateCollectionSchema>;
 
-export interface ActionResult<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-}
+export type { ActionResult } from "@/types/action";

@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { getAuthenticatedUserId } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { validateInput, safeRevalidatePaths } from "@/lib/actions";
 import {
   createItem as createItemInDb,
   updateItem as updateItemInDb,
@@ -14,9 +14,11 @@ import {
   CreateItemInput,
   updateItemSchema,
   UpdateItemInput,
-  ActionResult,
 } from "@/lib/validations/item";
 import { canCreateItem } from "@/lib/usage-limits";
+import type { ActionResult } from "@/types/action";
+
+const ITEM_REVALIDATE_PATHS = ["/dashboard", "/items", "/collections"];
 
 /**
  * Server action to create a new item.
@@ -28,36 +30,20 @@ export async function createItem(
 ): Promise<ActionResult<ItemDetail>> {
   try {
     // 1. Validate payload with Zod
-    const validation = createItemSchema.safeParse(data);
+    const validation = validateInput(
+      createItemSchema,
+      data,
+      "Invalid item payload.",
+    );
     if (!validation.success) {
-      const firstIssue = validation.error.issues[0];
-      const errorMessage = firstIssue
-        ? firstIssue.message
-        : "Invalid item payload.";
       return {
         success: false,
-        error: errorMessage,
+        error: validation.error,
       };
     }
 
     // 2. Authenticate session
-    let session = null;
-    try {
-      session = await auth();
-    } catch {
-      session = null;
-    }
-
-    let userId = session?.user?.id;
-
-    if (!userId && session?.user?.email) {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-      userId = user?.id;
-    }
-
+    const userId = await getAuthenticatedUserId();
     if (!userId) {
       return {
         success: false,
@@ -96,14 +82,12 @@ export async function createItem(
       isPinned: validatedData.isPinned,
     });
 
-    try {
-      revalidatePath("/dashboard");
-      revalidatePath("/items");
-      revalidatePath(`/items/${validatedData.type}`);
-      revalidatePath("/collections");
-    } catch {
-      // Ignore revalidation errors in non-request contexts (e.g. tests)
-    }
+    safeRevalidatePaths([
+      "/dashboard",
+      "/items",
+      `/items/${validatedData.type}`,
+      "/collections",
+    ]);
 
     return {
       success: true,
@@ -138,36 +122,20 @@ export async function updateItem(
     }
 
     // 1. Validate payload with Zod
-    const validation = updateItemSchema.safeParse(data);
+    const validation = validateInput(
+      updateItemSchema,
+      data,
+      "Invalid update payload.",
+    );
     if (!validation.success) {
-      const firstIssue = validation.error.issues[0];
-      const errorMessage = firstIssue
-        ? firstIssue.message
-        : "Invalid update payload.";
       return {
         success: false,
-        error: errorMessage,
+        error: validation.error,
       };
     }
 
     // 2. Authenticate session
-    let session = null;
-    try {
-      session = await auth();
-    } catch {
-      session = null;
-    }
-
-    let userId = session?.user?.id;
-
-    if (!userId && session?.user?.email) {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-      userId = user?.id;
-    }
-
+    const userId = await getAuthenticatedUserId();
     if (!userId) {
       return {
         success: false,
@@ -199,13 +167,7 @@ export async function updateItem(
       };
     }
 
-    try {
-      revalidatePath("/dashboard");
-      revalidatePath("/items");
-      revalidatePath("/collections");
-    } catch {
-      // Ignore revalidation errors in non-request contexts
-    }
+    safeRevalidatePaths(ITEM_REVALIDATE_PATHS);
 
     return {
       success: true,
@@ -241,23 +203,7 @@ export async function deleteItem(
     const trimmedItemId = itemId.trim();
 
     // 1. Authenticate session
-    let session = null;
-    try {
-      session = await auth();
-    } catch {
-      session = null;
-    }
-
-    let userId = session?.user?.id;
-
-    if (!userId && session?.user?.email) {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-      userId = user?.id;
-    }
-
+    const userId = await getAuthenticatedUserId();
     if (!userId) {
       return {
         success: false,
@@ -291,6 +237,56 @@ export async function deleteItem(
   }
 }
 
+async function toggleItemFlag(
+  itemId: string,
+  field: "isFavorite" | "isPinned",
+  targetState: boolean | undefined,
+  fallbackError: string,
+): Promise<ActionResult<ItemDetail>> {
+  try {
+    if (!itemId || typeof itemId !== "string") {
+      return { success: false, error: "Item ID is required." };
+    }
+
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      return {
+        success: false,
+        error: "Unauthorized. Please sign in to update items.",
+      };
+    }
+
+    let nextValue = targetState;
+    if (nextValue === undefined) {
+      const existing = await prisma.item.findFirst({
+        where: { id: itemId, userId },
+        select: { isFavorite: true, isPinned: true },
+      });
+      if (!existing) {
+        return {
+          success: false,
+          error: "Item not found or you do not have permission to edit it.",
+        };
+      }
+      nextValue = !existing[field];
+    }
+
+    const updated = await updateItemInDb(itemId, userId, { [field]: nextValue });
+    if (!updated) {
+      return { success: false, error: "Failed to update item." };
+    }
+
+    safeRevalidatePaths(ITEM_REVALIDATE_PATHS);
+
+    return { success: true, data: updated };
+  } catch (error) {
+    console.error(`Error toggling ${field} in server action:`, error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : fallbackError,
+    };
+  }
+}
 
 /**
  * Server action to toggle or set an item's favorite status.
@@ -299,73 +295,12 @@ export async function toggleItemFavorite(
   itemId: string,
   targetState?: boolean,
 ): Promise<ActionResult<ItemDetail>> {
-  try {
-    if (!itemId || typeof itemId !== "string") {
-      return { success: false, error: "Item ID is required." };
-    }
-
-    let session = null;
-    try {
-      session = await auth();
-    } catch {
-      session = null;
-    }
-
-    let userId = session?.user?.id;
-    if (!userId && session?.user?.email) {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-      userId = user?.id;
-    }
-
-    if (!userId) {
-      return {
-        success: false,
-        error: "Unauthorized. Please sign in to update items.",
-      };
-    }
-
-    let isFavorite = targetState;
-    if (isFavorite === undefined) {
-      const existing = await prisma.item.findFirst({
-        where: { id: itemId, userId },
-        select: { isFavorite: true },
-      });
-      if (!existing) {
-        return {
-          success: false,
-          error: "Item not found or you do not have permission to edit it.",
-        };
-      }
-      isFavorite = !existing.isFavorite;
-    }
-
-    const updated = await updateItemInDb(itemId, userId, { isFavorite });
-    if (!updated) {
-      return { success: false, error: "Failed to update item." };
-    }
-
-    try {
-      revalidatePath("/dashboard");
-      revalidatePath("/items");
-      revalidatePath("/collections");
-    } catch {
-      // Ignore revalidation errors in non-request contexts
-    }
-
-    return { success: true, data: updated };
-  } catch (error) {
-    console.error("Error in toggleItemFavorite server action:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to toggle favorite status.",
-    };
-  }
+  return toggleItemFlag(
+    itemId,
+    "isFavorite",
+    targetState,
+    "Failed to toggle favorite status.",
+  );
 }
 
 /**
@@ -375,71 +310,10 @@ export async function toggleItemPin(
   itemId: string,
   targetState?: boolean,
 ): Promise<ActionResult<ItemDetail>> {
-  try {
-    if (!itemId || typeof itemId !== "string") {
-      return { success: false, error: "Item ID is required." };
-    }
-
-    let session = null;
-    try {
-      session = await auth();
-    } catch {
-      session = null;
-    }
-
-    let userId = session?.user?.id;
-    if (!userId && session?.user?.email) {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-      userId = user?.id;
-    }
-
-    if (!userId) {
-      return {
-        success: false,
-        error: "Unauthorized. Please sign in to update items.",
-      };
-    }
-
-    let isPinned = targetState;
-    if (isPinned === undefined) {
-      const existing = await prisma.item.findFirst({
-        where: { id: itemId, userId },
-        select: { isPinned: true },
-      });
-      if (!existing) {
-        return {
-          success: false,
-          error: "Item not found or you do not have permission to edit it.",
-        };
-      }
-      isPinned = !existing.isPinned;
-    }
-
-    const updated = await updateItemInDb(itemId, userId, { isPinned });
-    if (!updated) {
-      return { success: false, error: "Failed to update item." };
-    }
-
-    try {
-      revalidatePath("/dashboard");
-      revalidatePath("/items");
-      revalidatePath("/collections");
-    } catch {
-      // Ignore revalidation errors in non-request contexts
-    }
-
-    return { success: true, data: updated };
-  } catch (error) {
-    console.error("Error in toggleItemPin server action:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to toggle pin status.",
-    };
-  }
+  return toggleItemFlag(
+    itemId,
+    "isPinned",
+    targetState,
+    "Failed to toggle pin status.",
+  );
 }

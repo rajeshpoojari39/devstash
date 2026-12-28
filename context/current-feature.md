@@ -484,3 +484,12 @@ Not Started
   - Increased tap/click target heights (`>= 32px`) across homepage navbar links (`src/components/homepage/homepage-navbar.tsx`), footer links (`src/components/homepage/homepage-footer.tsx`), pricing billing toggle (`src/components/homepage/pricing-section.tsx`), and inline auth links.
   - Added `suppressHydrationWarning` to `InputPrimitive` (`src/components/ui/input.tsx`) and dark-mode `-webkit-autofill` rules in `src/app/globals.css`.
   - Verified with `npm test` (20 files, 306 passing tests), `npm run lint`, `npx tsc --noEmit`, and live Playwright re-verification on desktop (`1440×900`) and mobile (`375×812`).
+
+- **Server Actions Refactoring & Shared Helpers (2026-12-28)**
+  - Created `refactor-scanner` subagent (`.agents/agents/refactor-scanner/agent.md`) to scan target folders (`actions`, `components`, `lib`, `api`, `hooks`, `all`) for duplicate code and refactoring opportunities.
+  - Consolidated `ActionResult<T>` into `src/types/action.ts` and re-exported it from `src/lib/validations/item.ts` and `src/lib/validations/collection.ts` for backward compatibility.
+  - Created shared server action helpers `validateInput()` and `safeRevalidatePaths()` in `src/lib/actions.ts` with unit tests in `src/lib/actions.test.ts`.
+  - Extracted shared AI server action pipeline `runAiAction()` and `stripMarkdownFences()` into `src/lib/ai/action-helper.ts` and refactored `generateAutoTags`, `generateItemDescription`, `explainCode`, and `optimizePrompt` in `src/actions/ai.ts`.
+  - Replaced inline auth/session lookups in `src/actions/items.ts` and `resolveSessionUserId()` in `src/actions/collections.ts` with `getAuthenticatedUserId()` (`src/lib/auth.ts`), and extracted `toggleItemFlag()` to unify `toggleItemFavorite` and `toggleItemPin`.
+  - Updated `src/actions/preferences.ts` to use `validateInput()` and `safeRevalidatePaths()`.
+  - Verified with `npm test` (21 files, 311 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.

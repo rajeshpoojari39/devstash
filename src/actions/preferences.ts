@@ -1,13 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getAuthenticatedUserId } from "@/lib/auth";
+import { validateInput, safeRevalidatePaths } from "@/lib/actions";
 import { updateEditorPreferencesInDb } from "@/lib/db/preferences";
 import {
   EditorPreferences,
   editorPreferencesSchema,
 } from "@/lib/validations/editor-preferences";
-import type { ActionResult } from "@/lib/validations/item";
+import type { ActionResult } from "@/types/action";
 
 /**
  * Server action to update the authenticated user's Monaco editor preferences.
@@ -16,14 +16,15 @@ export async function updateEditorPreferences(
   input: EditorPreferences,
 ): Promise<ActionResult<EditorPreferences>> {
   try {
-    const validation = editorPreferencesSchema.safeParse(input);
+    const validation = validateInput(
+      editorPreferencesSchema,
+      input,
+      "Invalid editor preferences payload.",
+    );
     if (!validation.success) {
-      const firstIssue = validation.error.issues[0];
       return {
         success: false,
-        error: firstIssue
-          ? firstIssue.message
-          : "Invalid editor preferences payload.",
+        error: validation.error,
       };
     }
 
@@ -37,10 +38,7 @@ export async function updateEditorPreferences(
 
     const saved = await updateEditorPreferencesInDb(userId, validation.data);
 
-    revalidatePath("/settings");
-    revalidatePath("/dashboard");
-    revalidatePath("/items");
-    revalidatePath("/collections");
+    safeRevalidatePaths(["/settings", "/dashboard", "/items", "/collections"]);
 
     return {
       success: true,

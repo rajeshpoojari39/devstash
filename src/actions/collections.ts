@@ -1,8 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { getAuthenticatedUserId } from "@/lib/auth";
+import { validateInput, safeRevalidatePaths } from "@/lib/actions";
 import {
   updateCollection as updateCollectionInDb,
   deleteCollection as deleteCollectionInDb,
@@ -12,39 +11,16 @@ import {
 import {
   updateCollectionSchema,
   UpdateCollectionInput,
-  ActionResult,
 } from "@/lib/validations/collection";
-
-async function resolveSessionUserId(): Promise<string | null> {
-  let session = null;
-  try {
-    session = await auth();
-  } catch {
-    session = null;
-  }
-
-  let userId = session?.user?.id;
-
-  if (!userId && session?.user?.email) {
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    });
-    userId = user?.id;
-  }
-
-  return userId ?? null;
-}
+import type { ActionResult } from "@/types/action";
 
 function revalidateCollectionRoutes(collectionId: string) {
-  try {
-    revalidatePath("/dashboard");
-    revalidatePath("/collections");
-    revalidatePath(`/collections/${collectionId}`);
-    revalidatePath("/items");
-  } catch {
-    // Ignore revalidation errors in non-request contexts (e.g. unit tests)
-  }
+  safeRevalidatePaths([
+    "/dashboard",
+    "/collections",
+    `/collections/${collectionId}`,
+    "/items",
+  ]);
 }
 
 /**
@@ -64,16 +40,19 @@ export async function updateCollection(
       };
     }
 
-    const validation = updateCollectionSchema.safeParse(data);
+    const validation = validateInput(
+      updateCollectionSchema,
+      data,
+      "Invalid collection payload.",
+    );
     if (!validation.success) {
-      const firstIssue = validation.error.issues[0];
       return {
         success: false,
-        error: firstIssue ? firstIssue.message : "Invalid collection payload.",
+        error: validation.error,
       };
     }
 
-    const userId = await resolveSessionUserId();
+    const userId = await getAuthenticatedUserId();
     if (!userId) {
       return {
         success: false,
@@ -127,7 +106,7 @@ export async function deleteCollection(
       };
     }
 
-    const userId = await resolveSessionUserId();
+    const userId = await getAuthenticatedUserId();
     if (!userId) {
       return {
         success: false,
@@ -180,7 +159,7 @@ export async function toggleCollectionFavorite(
       };
     }
 
-    const userId = await resolveSessionUserId();
+    const userId = await getAuthenticatedUserId();
     if (!userId) {
       return {
         success: false,
