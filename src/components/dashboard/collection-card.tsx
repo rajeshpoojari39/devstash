@@ -32,6 +32,7 @@ import {
   deleteCollection,
   toggleCollectionFavorite,
 } from "@/actions/collections";
+import { useOptimisticFavorite } from "@/hooks/use-optimistic-favorite";
 import { cn } from "@/lib/utils";
 
 export interface CollectionItem {
@@ -94,37 +95,18 @@ export function CollectionCard({
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
-  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
-    collection.isFavorite,
-    (_current: boolean, next: boolean) => next,
+  const handleToggleFavoriteAction = React.useCallback(
+    (nextState: boolean) => toggleCollectionFavorite(collection.id, nextState),
+    [collection.id],
   );
-  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
-
-  const handleToggleFavorite = (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    if (isTogglingFavorite) return;
-    const nextState = !isFavorite;
-    startFavoriteTransition(async () => {
-      setOptimisticFavorite(nextState);
-      try {
-        const result = await toggleCollectionFavorite(collection.id, nextState);
-        if (result.success) {
-          toast.success(
-            nextState ? "Added to favorites" : "Removed from favorites",
-          );
-          router.refresh();
-        } else {
-          toast.error(result.error || "Failed to update favorite status");
-        }
-      } catch (err) {
-        console.error("Failed to toggle collection favorite:", err);
-        toast.error("Failed to update favorite status");
-      }
-    });
-  };
+  const {
+    isFavorite,
+    isTogglingFavorite,
+    toggleFavorite: handleToggleFavorite,
+  } = useOptimisticFavorite({
+    initialValue: collection.isFavorite,
+    onToggle: handleToggleFavoriteAction,
+  });
 
   const borderClasses: Record<string, string> = {
     blue: "border-blue-500/60 hover:border-blue-500",

@@ -48,6 +48,7 @@ import {
 } from "@/actions/items";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import { CollectionSelector } from "@/components/items/collection-selector";
+import { parseTagsInput } from "@/lib/item-utils";
 import { AiTagSuggestions } from "@/components/items/ai-tag-suggestions";
 import { AiDescriptionButton } from "@/components/items/ai-description-button";
 import type { CreateItemType } from "@/components/items/create-item-dialog";
@@ -342,10 +343,7 @@ function ItemDrawerContent({
 
     setIsSaving(true);
     try {
-      const parsedTags = editTags
-        .split(",")
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0);
+      const parsedTags = parseTagsInput(editTags);
 
       const result = await updateItemAction(item.id, {
         title: editTitle.trim(),

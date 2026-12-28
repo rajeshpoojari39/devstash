@@ -2,23 +2,22 @@
 
 import * as React from "react";
 import {
-  Copy,
-  Check,
   PenLine,
   Eye,
   Sparkles,
   Loader2,
-  Crown,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { optimizePrompt } from "@/actions/ai";
 import type { OptimizePromptResult } from "@/lib/validations/ai";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  EditorCopyButton,
+  EditorWindowHeader,
+  ProAiActionButton,
+} from "@/components/ui/editor-header";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { cn } from "@/lib/utils";
 
 export interface MarkdownEditorProps {
@@ -60,7 +59,7 @@ export function MarkdownEditor({
   const [uncontrolledValue, setUncontrolledValue] = React.useState<string>(
     defaultValue,
   );
-  const [copied, setCopied] = React.useState(false);
+  const { copied, copy } = useCopyToClipboard();
   const [optimizationState, setOptimizationState] = React.useState<{
     prompt: string;
     result: OptimizePromptResult;
@@ -98,17 +97,7 @@ export function MarkdownEditor({
       activeTab === "optimize" && optimization
         ? optimization.optimizedPrompt
         : currentContent;
-    if (!textToCopy || typeof navigator === "undefined" || !navigator.clipboard) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy markdown content:", err);
-    }
+    await copy(textToCopy);
   };
 
   const handleOptimize = async () => {
@@ -181,18 +170,10 @@ export function MarkdownEditor({
       )}
     >
       {/* macOS-style Header with Tabs */}
-      <div className="flex items-center justify-between px-3.5 py-2 bg-[#2d2d2d] border-b border-zinc-800/90 select-none shrink-0 gap-2">
-        {/* Left Side: macOS Window Dots + Tabs */}
-        <div className="flex items-center gap-3 min-w-0">
-          {/* macOS Window Controls */}
-          <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <span className="h-3 w-3 rounded-full bg-[#ff5f56] border border-[#e0443e]/40 shadow-xs" />
-            <span className="h-3 w-3 rounded-full bg-[#ffbd2e] border border-[#dea123]/40 shadow-xs" />
-            <span className="h-3 w-3 rounded-full bg-[#27c93f] border border-[#1aab29]/40 shadow-xs" />
-          </div>
-
-          {/* Mode Tabs */}
-          {!readOnly ? (
+      <EditorWindowHeader
+        className="bg-[#2d2d2d] border-zinc-800/90"
+        leftSlot={
+          !readOnly ? (
             <div className="flex items-center bg-zinc-900/80 p-0.5 rounded-md border border-zinc-700/60">
               <button
                 type="button"
@@ -275,99 +256,44 @@ export function MarkdownEditor({
               <Eye className="h-3 w-3 text-zinc-400" />
               <span>Preview</span>
             </div>
-          )}
-        </div>
-
-        {/* Right Header: Optimize Button & Copy Button */}
-        <div className="flex items-center gap-2 shrink-0">
-          {canOptimize &&
-            (isPro ? (
-              <button
-                type="button"
-                onClick={handleOptimize}
-                disabled={isOptimizing}
-                className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed",
-                  "text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/60 border border-transparent",
-                )}
-                title={
-                  optimization
-                    ? "Re-optimize prompt"
-                    : "Optimize prompt with AI"
+          )
+        }
+        rightSlot={
+          <>
+            {canOptimize && (
+              <ProAiActionButton
+                isPro={isPro}
+                isLoading={isOptimizing}
+                label="Optimize"
+                loadingLabel="Optimizing..."
+                proTitle={
+                  optimization ? "Re-optimize prompt" : "Optimize prompt with AI"
                 }
-                aria-label="Optimize prompt"
-              >
-                {isOptimizing ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
-                    <span>Optimizing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-                    <span>Optimize</span>
-                  </>
-                )}
-              </button>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={handleOptimize}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent transition-colors cursor-pointer select-none"
-                      aria-label="Optimize prompt (Pro feature)"
-                    >
-                      <Crown className="h-3.5 w-3.5 text-amber-400" />
-                      <span>Optimize</span>
-                    </button>
-                  }
-                />
-                <TooltipContent side="top">
-                  AI features require Pro subscription
-                </TooltipContent>
-              </Tooltip>
-            ))}
+                ariaLabel="Optimize prompt"
+                proLockedAriaLabel="Optimize prompt (Pro feature)"
+                onClick={handleOptimize}
+              />
+            )}
 
-          {showCopyButton && (
-            <button
-              type="button"
-              onClick={handleCopy}
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer select-none",
-                copied
-                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent",
-              )}
-              title={
-                copied
-                  ? "Copied to clipboard!"
-                  : activeTab === "optimize" && optimization
+            {showCopyButton && (
+              <EditorCopyButton
+                copied={copied}
+                onCopy={handleCopy}
+                title={
+                  activeTab === "optimize" && optimization
                     ? "Copy optimized prompt"
                     : "Copy markdown"
-              }
-              aria-label={
-                activeTab === "optimize" && optimization
-                  ? "Copy optimized prompt"
-                  : "Copy markdown"
-              }
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
+                }
+                ariaLabel={
+                  activeTab === "optimize" && optimization
+                    ? "Copy optimized prompt"
+                    : "Copy markdown"
+                }
+              />
+            )}
+          </>
+        }
+      />
 
       {/* Editor / Preview / Optimize Content Body */}
       <div

@@ -16,6 +16,8 @@ import {
   getFileIconInfo,
   buildContentPreview,
   extractSearchLabel,
+  parseTagsInput,
+  formatShortDate,
 } from "@/lib/item-utils";
 import {
   FileText,
@@ -451,6 +453,31 @@ describe("item-utils", () => {
     it("handles values with fewer or no separators", () => {
       expect(extractSearchLabel("prefix::My Label")).toBe("My Label");
       expect(extractSearchLabel("Plain Label")).toBe("Plain Label");
+    });
+  });
+
+  describe("parseTagsInput", () => {
+    it("splits comma-separated tags, trims whitespace, and removes empties", () => {
+      expect(parseTagsInput(" react,  typescript , , nextjs , ")).toEqual([
+        "react",
+        "typescript",
+        "nextjs",
+      ]);
+      expect(parseTagsInput("   ")).toEqual([]);
+    });
+  });
+
+  describe("formatShortDate", () => {
+    it("formats short date without year by default", () => {
+      expect(formatShortDate(new Date(2026, 0, 15))).toBe("Jan 15");
+    });
+
+    it("formats short date with year when includeYear is true", () => {
+      expect(formatShortDate(new Date(2026, 0, 15), true)).toBe("Jan 15, 2026");
+    });
+
+    it("returns empty string for invalid dates", () => {
+      expect(formatShortDate("not-a-date")).toBe("");
     });
   });
 });

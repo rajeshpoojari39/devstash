@@ -493,3 +493,9 @@ Not Started
   - Replaced inline auth/session lookups in `src/actions/items.ts` and `resolveSessionUserId()` in `src/actions/collections.ts` with `getAuthenticatedUserId()` (`src/lib/auth.ts`), and extracted `toggleItemFlag()` to unify `toggleItemFavorite` and `toggleItemPin`.
   - Updated `src/actions/preferences.ts` to use `validateInput()` and `safeRevalidatePaths()`.
   - Verified with `npm test` (21 files, 311 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.
+
+- **Components Refactoring & Shared UI Hooks (2026-12-28)**
+  - Extracted `useItemCardActions` (`src/hooks/use-item-card-actions.ts`), `useOptimisticFavorite` (`src/hooks/use-optimistic-favorite.ts`), `useCopyToClipboard` (`src/hooks/use-copy-to-clipboard.ts`), `useStripeCheckout` (`src/hooks/use-stripe-checkout.ts`), and `useResendVerification` (`src/hooks/use-resend-verification.ts`).
+  - Created shared item/dialog/editor/billing/auth components: `<ItemFavoriteButton />` & `<ItemActionsMenu />` (`src/components/items/item-actions.tsx`), `<ConfirmDeleteDialog />` (`src/components/ui/confirm-delete-dialog.tsx`), `<CollectionFormDialog />` (`src/components/collections/collection-form-dialog.tsx`), `<BillingIntervalToggle />` (`src/components/billing/billing-interval-toggle.tsx`), `<EditorWindowHeader />`, `<ProAiActionButton />`, & `<EditorCopyButton />` (`src/components/ui/editor-header.tsx`), and `<AuthAlert />` & `<CheckInboxCard />` (`src/components/auth/auth-alert.tsx`, `src/components/auth/check-inbox-card.tsx`).
+  - Added `parseTagsInput()` and `formatShortDate()` to `src/lib/item-utils.ts` with unit tests in `src/lib/item-utils.test.ts` and updated item cards, dialogs, editors, billing views, and auth forms to use the shared primitives.
+  - Verified with `npm test` (21 files, 315 passing tests), `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack`.

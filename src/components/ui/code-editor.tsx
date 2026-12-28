@@ -4,11 +4,7 @@ import * as React from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 import type * as monacoEditor from "monaco-editor";
 import {
-  Copy,
-  Check,
   Sparkles,
-  Loader2,
-  Crown,
   Code as CodeIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,10 +13,11 @@ import { useEditorPreferences } from "@/components/settings/editor-preferences-c
 import { explainCode } from "@/actions/ai";
 import { MarkdownContent } from "@/components/ui/markdown-content";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  EditorCopyButton,
+  EditorWindowHeader,
+  ProAiActionButton,
+} from "@/components/ui/editor-header";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { cn } from "@/lib/utils";
 
 export interface CodeEditorProps {
@@ -60,7 +57,7 @@ export function CodeEditor({
   explainItemTitle = "",
 }: CodeEditorProps) {
   const { preferences } = useEditorPreferences();
-  const [copied, setCopied] = React.useState(false);
+  const { copied, copy } = useCopyToClipboard();
   const [editorHeight, setEditorHeight] = React.useState<number>(minHeight);
   const [activeTab, setActiveTab] = React.useState<"code" | "explain">("code");
   const [explanationState, setExplanationState] = React.useState<{
@@ -180,17 +177,7 @@ export function CodeEditor({
       currentTab === "explain" && explanation
         ? explanation
         : (value ?? editorRef.current?.getValue() ?? defaultValue);
-    if (!textToCopy || typeof navigator === "undefined" || !navigator.clipboard) {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy code content:", err);
-    }
+    await copy(textToCopy);
   };
 
   const handleExplain = async () => {
@@ -244,16 +231,11 @@ export function CodeEditor({
       )}
     >
       {/* macOS-style Header */}
-      <div className="flex items-center justify-between px-3.5 py-2 bg-zinc-900/90 border-b border-zinc-800/80 select-none shrink-0 gap-2">
-        {/* Left Header: macOS Window Controls + Code/Explain Tabs */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <span className="h-3 w-3 rounded-full bg-[#ff5f56] border border-[#e0443e]/40 shadow-xs" />
-            <span className="h-3 w-3 rounded-full bg-[#ffbd2e] border border-[#dea123]/40 shadow-xs" />
-            <span className="h-3 w-3 rounded-full bg-[#27c93f] border border-[#1aab29]/40 shadow-xs" />
-          </div>
-
-          {canExplain && explanation !== null && (
+      <EditorWindowHeader
+        className="bg-zinc-900/90 border-zinc-800/80"
+        leftSlot={
+          canExplain &&
+          explanation !== null && (
             <div className="flex items-center bg-zinc-950/80 p-0.5 rounded-md border border-zinc-700/60">
               <button
                 type="button"
@@ -284,103 +266,50 @@ export function CodeEditor({
                 <span>Explain</span>
               </button>
             </div>
-          )}
-        </div>
+          )
+        }
+        rightSlot={
+          <>
+            {showLanguageBadge && (
+              <span className="text-[11px] font-mono font-medium text-zinc-400 bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700/60 uppercase tracking-wider">
+                {displayLanguage}
+              </span>
+            )}
 
-        {/* Right Header: Language Badge, Explain Button & Copy Button */}
-        <div className="flex items-center gap-2 shrink-0">
-          {showLanguageBadge && (
-            <span className="text-[11px] font-mono font-medium text-zinc-400 bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700/60 uppercase tracking-wider">
-              {displayLanguage}
-            </span>
-          )}
-
-          {canExplain &&
-            (isPro ? (
-              <button
-                type="button"
-                onClick={handleExplain}
-                disabled={isExplaining}
-                className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed",
-                  "text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/60 border border-transparent",
-                )}
-                title={
+            {canExplain && (
+              <ProAiActionButton
+                isPro={isPro}
+                isLoading={isExplaining}
+                label="Explain"
+                loadingLabel="Explaining..."
+                proTitle={
                   explanation ? "Regenerate explanation" : "Explain code with AI"
                 }
-                aria-label="Explain code"
-              >
-                {isExplaining ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
-                    <span>Explaining...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-                    <span>Explain</span>
-                  </>
-                )}
-              </button>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={handleExplain}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent transition-colors cursor-pointer select-none"
-                      aria-label="Explain code (Pro feature)"
-                    >
-                      <Crown className="h-3.5 w-3.5 text-amber-400" />
-                      <span>Explain</span>
-                    </button>
-                  }
-                />
-                <TooltipContent side="top">
-                  AI features require Pro subscription
-                </TooltipContent>
-              </Tooltip>
-            ))}
+                ariaLabel="Explain code"
+                proLockedAriaLabel="Explain code (Pro feature)"
+                onClick={handleExplain}
+              />
+            )}
 
-          {showCopyButton && (
-            <button
-              type="button"
-              onClick={handleCopy}
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer select-none",
-                copied
-                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent",
-              )}
-              title={
-                copied
-                  ? "Copied to clipboard!"
-                  : currentTab === "explain" && explanation
+            {showCopyButton && (
+              <EditorCopyButton
+                copied={copied}
+                onCopy={handleCopy}
+                title={
+                  currentTab === "explain" && explanation
                     ? "Copy explanation"
                     : "Copy code"
-              }
-              aria-label={
-                currentTab === "explain" && explanation
-                  ? "Copy explanation"
-                  : "Copy code"
-              }
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
+                }
+                ariaLabel={
+                  currentTab === "explain" && explanation
+                    ? "Copy explanation"
+                    : "Copy code"
+                }
+              />
+            )}
+          </>
+        }
+      />
 
       {/* Editor / Explanation Content Area */}
       {currentTab === "explain" && explanation !== null ? (

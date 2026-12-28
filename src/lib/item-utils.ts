@@ -505,3 +505,29 @@ export function extractSearchLabel(value: string): string {
   }
   return value.slice(secondIdx + 2);
 }
+
+/**
+ * Parses a comma-separated tag input string into a trimmed, non-empty array of tags.
+ */
+export function parseTagsInput(input: string): string[] {
+  return input
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Formats a date into a short human-readable string (e.g. 'Jan 15' or 'Jan 15, 2024').
+ */
+export function formatShortDate(
+  date: Date | string,
+  includeYear: boolean = false,
+): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (!d || isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(includeYear ? { year: "numeric" as const } : {}),
+  }).format(d);
+}

@@ -3,18 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Crown, Loader2, Sparkles } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { BillingIntervalToggle } from "@/components/billing/billing-interval-toggle";
+import {
+  useStripeCheckout,
+  type BillingInterval,
+} from "@/hooks/use-stripe-checkout";
 import {
   FREE_PLAN_FEATURES,
   PRO_PLAN_FEATURES,
 } from "@/components/homepage/homepage-data";
 import { CheckListItem } from "@/components/homepage/homepage-shared";
 import { cn } from "@/lib/utils";
-
-type BillingInterval = "monthly" | "yearly";
 
 interface UpgradeViewProps {
   isPro: boolean;
@@ -26,36 +28,10 @@ interface UpgradeViewProps {
  */
 export function UpgradeView({ isPro }: UpgradeViewProps) {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
-  const [isLoading, setIsLoading] = useState(false);
+  const { isLoading, startCheckout } = useStripeCheckout();
 
   const isYearly = interval === "yearly";
-
-  async function handleCheckout() {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interval }),
-      });
-
-      const data = (await response.json().catch(() => null)) as {
-        url?: string;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.url) {
-        toast.error(data?.error ?? "Failed to start checkout.");
-        setIsLoading(false);
-        return;
-      }
-
-      window.location.href = data.url;
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-      setIsLoading(false);
-    }
-  }
+  const handleCheckout = () => startCheckout(interval);
 
   return (
     <div className="w-full space-y-8 pb-10">
@@ -76,54 +52,12 @@ export function UpgradeView({ isPro }: UpgradeViewProps) {
 
       {/* Billing Interval Selector */}
       <div className="flex justify-center">
-        <div
-          role="radiogroup"
-          aria-label="Billing interval"
-          className="inline-flex max-w-full flex-nowrap items-center justify-center gap-1 rounded-full border border-border/80 bg-card p-1"
-        >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={!isYearly}
-            onClick={() => setInterval("monthly")}
-            disabled={isLoading}
-            className={cn(
-              "cursor-pointer whitespace-nowrap rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors",
-              !isYearly
-                ? "bg-indigo-500 text-white shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Monthly · $8/mo
-          </button>
-
-          <button
-            type="button"
-            role="radio"
-            aria-checked={isYearly}
-            onClick={() => setInterval("yearly")}
-            disabled={isLoading}
-            className={cn(
-              "inline-flex cursor-pointer whitespace-nowrap items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors",
-              isYearly
-                ? "bg-indigo-500 text-white shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Yearly · $72/yr
-            <Badge
-              variant="secondary"
-              className={cn(
-                "px-1.5 sm:px-2 py-0.5 text-[0.65rem] sm:text-[0.7rem] font-semibold",
-                isYearly
-                  ? "bg-white/20 text-white"
-                  : "bg-emerald-500/15 text-emerald-400",
-              )}
-            >
-              Save 25%
-            </Badge>
-          </button>
-        </div>
+        <BillingIntervalToggle
+          value={interval}
+          onChange={setInterval}
+          disabled={isLoading}
+          variant="pill"
+        />
       </div>
 
       {/* Plan Comparison Cards */}

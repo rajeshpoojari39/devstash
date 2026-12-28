@@ -7,7 +7,6 @@ import { signIn } from "next-auth/react";
 import {
   Mail,
   Lock,
-  AlertCircle,
   CheckCircle2,
   Loader2,
   RefreshCw,
@@ -23,7 +22,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AuthAlert } from "@/components/auth/auth-alert";
 import { GitHubOAuthButton } from "@/components/auth/github-oauth-button";
+import { useResendVerification } from "@/hooks/use-resend-verification";
 
 export function SignInForm() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export function SignInForm() {
   const [password, setPassword] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
   const [isGitHubLoading, setIsGitHubLoading] = React.useState(false);
-  const [isResending, setIsResending] = React.useState(false);
+  const { isResending, resend } = useResendVerification();
   const [resendNotification, setResendNotification] = React.useState<
     string | null
   >(null);
@@ -121,32 +122,14 @@ export function SignInForm() {
       return;
     }
 
-    setIsResending(true);
     setResendNotification(null);
     setErrorMessage(null);
 
-    try {
-      const res = await fetch("/api/auth/resend-verification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setResendNotification(
-          data.message || "Verification email sent! Please check your inbox.",
-        );
-      } else {
-        setErrorMessage(
-          data.error || "Failed to send verification email. Please try again.",
-        );
-      }
-    } catch {
-      setErrorMessage("Network error. Could not resend verification email.");
-    } finally {
-      setIsResending(false);
+    const result = await resend(email);
+    if (result.success) {
+      setResendNotification(result.message);
+    } else {
+      setErrorMessage(result.message);
     }
   }
 
@@ -199,30 +182,20 @@ export function SignInForm() {
 
         {/* Success Banner from Registration */}
         {isRegistered && !isVerified && !isReset && !errorMessage && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-400">
-            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>
-              Account created successfully! You can now sign in with your
-              credentials.
-            </p>
-          </div>
+          <AuthAlert
+            variant="success"
+            message="Account created successfully! You can now sign in with your credentials."
+          />
         )}
 
         {/* Resend notification success banner */}
         {resendNotification && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-400">
-            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>{resendNotification}</p>
-          </div>
+          <AuthAlert variant="success" message={resendNotification} />
         )}
 
         {/* Error Banner */}
         {errorMessage && (
-          <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <p>{errorMessage}</p>
-            </div>
+          <AuthAlert variant="error" message={errorMessage}>
             {errorMessage.toLowerCase().includes("not verified") && (
               <button
                 type="button"
@@ -243,7 +216,7 @@ export function SignInForm() {
                 )}
               </button>
             )}
-          </div>
+          </AuthAlert>
         )}
 
         {/* GitHub OAuth Button & Divider */}

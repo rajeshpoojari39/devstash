@@ -33,6 +33,7 @@ import { CollectionSelector } from "@/components/items/collection-selector";
 import { AiTagSuggestions } from "@/components/items/ai-tag-suggestions";
 import { AiDescriptionButton } from "@/components/items/ai-description-button";
 import { createItem as createItemAction } from "@/actions/items";
+import { parseTagsInput } from "@/lib/item-utils";
 import { cn } from "@/lib/utils";
 
 export type CreateItemType =
@@ -236,10 +237,7 @@ function CreateItemForm({ defaultType, isPro, onClose }: CreateItemFormProps) {
       }
     }
 
-    const parsedTags = tagsInput
-      .split(",")
-      .map((t) => t.trim())
-      .filter((t) => t.length > 0);
+    const parsedTags = parseTagsInput(tagsInput);
 
     setIsSubmitting(true);
 

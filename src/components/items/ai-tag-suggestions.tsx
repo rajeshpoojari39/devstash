@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { generateAutoTags } from "@/actions/ai";
 import type { CreateItemType } from "@/components/items/create-item-dialog";
+import { parseTagsInput } from "@/lib/item-utils";
 
 interface AiTagSuggestionsProps {
   isPro: boolean;
@@ -16,13 +17,6 @@ interface AiTagSuggestionsProps {
   tagsInput: string;
   onTagsChange: (nextTagsInput: string) => void;
   disabled?: boolean;
-}
-
-function parseTagsInput(tagsInput: string): string[] {
-  return tagsInput
-    .split(",")
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
 }
 
 export function AiTagSuggestions({

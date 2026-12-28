@@ -2,83 +2,44 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   Image as ImageIcon,
   Pin,
-  Star,
   Copy,
   Check,
-  MoreHorizontal,
-  ExternalLink,
-  Trash2,
-  Download,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import {
-  deleteItem as deleteItemAction,
-  toggleItemFavorite,
-} from "@/actions/items";
+  ItemActionsMenu,
+  ItemFavoriteButton,
+} from "@/components/items/item-actions";
 import { DashboardItem } from "@/lib/db/items";
 import { useItemDrawer } from "@/components/items/item-drawer-context";
-import { formatFileSize } from "@/lib/item-utils";
-import { cn } from "@/lib/utils";
+import { useItemCardActions } from "@/hooks/use-item-card-actions";
+import { formatFileSize, formatShortDate } from "@/lib/item-utils";
 
 interface ImageThumbnailCardProps {
   item: DashboardItem;
 }
 
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-  }).format(new Date(date));
-}
-
 export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
-  const router = useRouter();
   const { openDrawer } = useItemDrawer();
-  const [copied, setCopied] = React.useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [isDeleting, setIsDeleting] = React.useState(false);
-  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
-    item.isFavorite,
-    (_current: boolean, next: boolean) => next,
-  );
-  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
-
-  const handleToggleFavorite = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (isTogglingFavorite) return;
-    const nextState = !isFavorite;
-    startFavoriteTransition(async () => {
-      setOptimisticFavorite(nextState);
-      try {
-        const result = await toggleItemFavorite(item.id, nextState);
-        if (result.success) {
-          toast.success(
-            nextState ? "Added to favorites" : "Removed from favorites",
-          );
-          router.refresh();
-        } else {
-          toast.error(result.error || "Failed to update favorite status");
-        }
-      } catch (err) {
-        console.error("Failed to toggle image favorite:", err);
-        toast.error("Failed to update favorite status");
-      }
-    });
-  };
+  const {
+    isFavorite,
+    isTogglingFavorite,
+    handleToggleFavorite,
+    copied,
+    handleCopy,
+    isDeleteDialogOpen,
+    setIsDeleteDialogOpen,
+    isDeleting,
+    handleDelete,
+  } = useItemCardActions({
+    item,
+    copyText: item.fileUrl || item.url || item.content || item.title,
+    entityLabel: "Image",
+  });
 
   const itemType = item.itemType || {
     name: "image",
@@ -86,44 +47,9 @@ export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
     color: "#ec4899",
   };
 
-  const handleCopy = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const textToCopy = item.fileUrl || item.url || item.content || item.title;
-    if (
-      !textToCopy ||
-      typeof navigator === "undefined" ||
-      !navigator.clipboard
-    ) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy text to clipboard:", err);
-    }
-  };
-
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      const result = await deleteItemAction(item.id);
-      if (result.success) {
-        setIsDeleteDialogOpen(false);
-        toast.success("Image deleted successfully");
-        router.refresh();
-      } else {
-        toast.error(result.error || "Failed to delete image");
-      }
-    } catch (err) {
-      console.error("Failed to delete image:", err);
-      toast.error("An unexpected error occurred while deleting the image.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  const downloadUrl = item.fileUrl
+    ? `/api/download?key=${encodeURIComponent(item.fileUrl)}&filename=${encodeURIComponent(item.fileName || "download")}`
+    : undefined;
 
   const handleCardClick = () => {
     openDrawer(item.id);
@@ -197,36 +123,16 @@ export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <span className="text-xs text-muted-foreground font-mono">
-          {formatDate(item.createdAt)}
+          {formatShortDate(item.createdAt)}
         </span>
 
         <div className="flex items-center gap-1">
-          {/* Favorite Button */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={isTogglingFavorite}
-            onClick={handleToggleFavorite}
-            aria-pressed={isFavorite}
-            aria-label={
-              isFavorite ? "Remove from favorites" : "Add to favorites"
-            }
-            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-            className={cn(
-              "h-8 w-8 cursor-pointer transition-opacity",
-              isFavorite
-                ? "text-amber-400 hover:text-amber-300 opacity-100"
-                : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
-            )}
-          >
-            <Star
-              className={cn(
-                "h-4 w-4",
-                isFavorite && "fill-amber-400 text-amber-400",
-              )}
-            />
-          </Button>
+          <ItemFavoriteButton
+            isFavorite={isFavorite}
+            isTogglingFavorite={isTogglingFavorite}
+            onToggle={handleToggleFavorite}
+            className="h-8 w-8"
+          />
 
           {/* Quick Copy Button */}
           {(item.fileUrl || item.url || item.content) && (
@@ -246,64 +152,13 @@ export function ImageThumbnailCard({ item }: ImageThumbnailCardProps) {
             </Button>
           )}
 
-          {/* Action Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer"
-                  aria-label="Image actions"
-                />
-              }
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-36">
-              <DropdownMenuItem
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openDrawer(item.id);
-                }}
-                className="flex items-center gap-2 cursor-pointer"
-              >
-                <ExternalLink className="h-4 w-4" />
-                <span>View</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleCopy}
-                className="flex items-center gap-2 cursor-pointer"
-              >
-                <Copy className="h-4 w-4" />
-                <span>Copy</span>
-              </DropdownMenuItem>
-              {item.fileUrl && (
-                <DropdownMenuItem
-                  onClick={() => {
-                    const downloadUrl = `/api/download?key=${encodeURIComponent(item.fileUrl!)}&filename=${encodeURIComponent(item.fileName || "download")}`;
-                    window.open(downloadUrl, "_blank");
-                  }}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Download</span>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsDeleteDialogOpen(true);
-                }}
-                className="flex items-center gap-2 text-destructive cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Delete</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ItemActionsMenu
+            onView={() => openDrawer(item.id)}
+            onCopy={handleCopy}
+            onDelete={() => setIsDeleteDialogOpen(true)}
+            downloadUrl={downloadUrl}
+            triggerLabel="Image actions"
+          />
         </div>
       </div>
 

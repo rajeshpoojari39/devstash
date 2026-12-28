@@ -1,83 +1,46 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import {
-  Pin,
-  Star,
-  Copy,
-  Check,
-  MoreHorizontal,
-  Trash2,
-  Download,
-  ExternalLink,
-} from "lucide-react";
+import { Pin, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import {
-  deleteItem as deleteItemAction,
-  toggleItemFavorite,
-} from "@/actions/items";
+  ItemActionsMenu,
+  ItemFavoriteButton,
+} from "@/components/items/item-actions";
 import { DashboardItem } from "@/lib/db/items";
 import { useItemDrawer } from "@/components/items/item-drawer-context";
-import { formatFileSize, getFileIconInfo } from "@/lib/item-utils";
+import { useItemCardActions } from "@/hooks/use-item-card-actions";
+import {
+  formatFileSize,
+  formatShortDate,
+  getFileIconInfo,
+} from "@/lib/item-utils";
 import { cn } from "@/lib/utils";
 
 interface FileListItemProps {
   item: DashboardItem;
 }
 
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(date));
-}
-
 export function FileListItem({ item }: FileListItemProps) {
-  const router = useRouter();
   const { openDrawer } = useItemDrawer();
-  const [copied, setCopied] = React.useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [isDeleting, setIsDeleting] = React.useState(false);
-  const [isFavorite, setOptimisticFavorite] = React.useOptimistic(
-    item.isFavorite,
-    (_current: boolean, next: boolean) => next,
-  );
-  const [isTogglingFavorite, startFavoriteTransition] = React.useTransition();
-
-  const handleToggleFavorite = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (isTogglingFavorite) return;
-    const nextState = !isFavorite;
-    startFavoriteTransition(async () => {
-      setOptimisticFavorite(nextState);
-      try {
-        const result = await toggleItemFavorite(item.id, nextState);
-        if (result.success) {
-          toast.success(
-            nextState ? "Added to favorites" : "Removed from favorites",
-          );
-          router.refresh();
-        } else {
-          toast.error(result.error || "Failed to update favorite status");
-        }
-      } catch (err) {
-        console.error("Failed to toggle file favorite:", err);
-        toast.error("Failed to update favorite status");
-      }
-    });
-  };
+  const {
+    isFavorite,
+    isTogglingFavorite,
+    handleToggleFavorite,
+    copied,
+    handleCopy,
+    isDeleteDialogOpen,
+    setIsDeleteDialogOpen,
+    isDeleting,
+    handleDelete,
+  } = useItemCardActions({
+    item,
+    copyText: item.fileUrl || item.url || item.content || item.title,
+    copySuccessMessage: "Copied to clipboard",
+    entityLabel: "File",
+  });
 
   const itemType = item.itemType || {
     name: "file",
@@ -91,46 +54,6 @@ export function FileListItem({ item }: FileListItemProps) {
   const downloadUrl = item.fileUrl
     ? `/api/download?key=${encodeURIComponent(item.fileUrl)}&filename=${encodeURIComponent(item.fileName || item.title)}`
     : undefined;
-
-  const handleCopy = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const textToCopy = item.fileUrl || item.url || item.content || item.title;
-    if (
-      !textToCopy ||
-      typeof navigator === "undefined" ||
-      !navigator.clipboard
-    ) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      toast.success("Copied to clipboard");
-    } catch (err) {
-      console.error("Failed to copy text to clipboard:", err);
-    }
-  };
-
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      const result = await deleteItemAction(item.id);
-      if (result.success) {
-        setIsDeleteDialogOpen(false);
-        toast.success("File deleted successfully");
-        router.refresh();
-      } else {
-        toast.error(result.error || "Failed to delete file");
-      }
-    } catch (err) {
-      console.error("Failed to delete file:", err);
-      toast.error("An unexpected error occurred while deleting the file.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   const handleRowClick = () => {
     openDrawer(item.id);
@@ -205,31 +128,13 @@ export function FileListItem({ item }: FileListItemProps) {
             className="flex sm:hidden items-center gap-1 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
-            <Button
-              type="button"
-              variant="ghost"
+            <ItemFavoriteButton
+              isFavorite={isFavorite}
+              isTogglingFavorite={isTogglingFavorite}
+              onToggle={handleToggleFavorite}
               size="icon-sm"
-              disabled={isTogglingFavorite}
-              onClick={handleToggleFavorite}
-              aria-pressed={isFavorite}
-              aria-label={
-                isFavorite ? "Remove from favorites" : "Add to favorites"
-              }
-              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-              className={cn(
-                "h-8 w-8 rounded-lg cursor-pointer transition-opacity",
-                isFavorite
-                  ? "text-amber-400 hover:text-amber-300 opacity-100"
-                  : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
-              )}
-            >
-              <Star
-                className={cn(
-                  "h-4 w-4",
-                  isFavorite && "fill-amber-400 text-amber-400",
-                )}
-              />
-            </Button>
+              className="h-8 w-8 rounded-lg"
+            />
             {downloadUrl ? (
               <a
                 href={downloadUrl}
@@ -246,69 +151,20 @@ export function FileListItem({ item }: FileListItemProps) {
               </a>
             ) : null}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                onClick={(e) => e.stopPropagation()}
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={(e) => e.stopPropagation()}
-                    className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 cursor-pointer"
-                    aria-label="File options"
-                  />
-                }
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openDrawer(item.id);
-                  }}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  <span>View Details</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleCopy}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                  <span>{copied ? "Copied" : "Copy Link"}</span>
-                </DropdownMenuItem>
-                {downloadUrl && (
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      window.open(downloadUrl, "_blank");
-                    }}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Download</span>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsDeleteDialogOpen(true);
-                  }}
-                  className="flex items-center gap-2 text-destructive cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span>Delete</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ItemActionsMenu
+              onView={() => openDrawer(item.id)}
+              onCopy={handleCopy}
+              copied={copied}
+              onDelete={() => setIsDeleteDialogOpen(true)}
+              downloadUrl={downloadUrl}
+              triggerLabel="File options"
+              triggerSize="icon-sm"
+              triggerClassName="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 cursor-pointer"
+              contentClassName="w-44"
+              viewLabel="View Details"
+              copyLabel="Copy Link"
+              showCopyCheck
+            />
           </div>
         </div>
 
@@ -321,7 +177,7 @@ export function FileListItem({ item }: FileListItemProps) {
 
           {/* Upload Date */}
           <div className="w-28 text-right sm:text-left text-muted-foreground/80">
-            {formatDate(item.createdAt)}
+            {formatShortDate(item.createdAt, true)}
           </div>
 
           {/* Actions: Favorite, Download Button & Dropdown */}
@@ -329,31 +185,13 @@ export function FileListItem({ item }: FileListItemProps) {
             className="flex items-center justify-end gap-1.5 shrink-0 w-28"
             onClick={(e) => e.stopPropagation()}
           >
-            <Button
-              type="button"
-              variant="ghost"
+            <ItemFavoriteButton
+              isFavorite={isFavorite}
+              isTogglingFavorite={isTogglingFavorite}
+              onToggle={handleToggleFavorite}
               size="icon-sm"
-              disabled={isTogglingFavorite}
-              onClick={handleToggleFavorite}
-              aria-pressed={isFavorite}
-              aria-label={
-                isFavorite ? "Remove from favorites" : "Add to favorites"
-              }
-              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-              className={cn(
-                "h-8 w-8 rounded-lg cursor-pointer transition-opacity",
-                isFavorite
-                  ? "text-amber-400 hover:text-amber-300 opacity-100"
-                  : "text-muted-foreground hover:text-amber-400 opacity-70 group-hover:opacity-100",
-              )}
-            >
-              <Star
-                className={cn(
-                  "h-4 w-4",
-                  isFavorite && "fill-amber-400 text-amber-400",
-                )}
-              />
-            </Button>
+              className="h-8 w-8 rounded-lg"
+            />
             {downloadUrl ? (
               <a
                 href={downloadUrl}
@@ -384,69 +222,20 @@ export function FileListItem({ item }: FileListItemProps) {
               </Button>
             )}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                onClick={(e) => e.stopPropagation()}
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={(e) => e.stopPropagation()}
-                    className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 cursor-pointer"
-                    aria-label="File options"
-                  />
-                }
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openDrawer(item.id);
-                  }}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  <span>View Details</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleCopy}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
-                  <span>{copied ? "Copied" : "Copy Link"}</span>
-                </DropdownMenuItem>
-                {downloadUrl && (
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      window.open(downloadUrl, "_blank");
-                    }}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Download</span>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsDeleteDialogOpen(true);
-                  }}
-                  className="flex items-center gap-2 text-destructive cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span>Delete</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ItemActionsMenu
+              onView={() => openDrawer(item.id)}
+              onCopy={handleCopy}
+              copied={copied}
+              onDelete={() => setIsDeleteDialogOpen(true)}
+              downloadUrl={downloadUrl}
+              triggerLabel="File options"
+              triggerSize="icon-sm"
+              triggerClassName="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 cursor-pointer"
+              contentClassName="w-44"
+              viewLabel="View Details"
+              copyLabel="Copy Link"
+              showCopyCheck
+            />
           </div>
         </div>
 
@@ -457,7 +246,7 @@ export function FileListItem({ item }: FileListItemProps) {
               {formatFileSize(item.fileSize)}
             </span>
             <span>•</span>
-            <span>{formatDate(item.createdAt)}</span>
+            <span>{formatShortDate(item.createdAt, true)}</span>
           </div>
 
           {item.tags.length > 0 && (

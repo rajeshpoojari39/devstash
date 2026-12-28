@@ -23,6 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AuthAlert } from "@/components/auth/auth-alert";
 import { DevStashLogo } from "@/components/brand/logo";
 
 export function ResetPasswordForm() {
@@ -214,11 +215,7 @@ export function ResetPasswordForm() {
       <CardContent className="space-y-4">
         {/* Error Banner */}
         {errorMessage && (
-          <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <p>{errorMessage}</p>
-            </div>
+          <AuthAlert variant="error" message={errorMessage}>
             {errorMessage.toLowerCase().includes("expired") ||
             errorMessage.toLowerCase().includes("invalid") ? (
               <Link
@@ -228,7 +225,7 @@ export function ResetPasswordForm() {
                 Request a new reset link
               </Link>
             ) : null}
-          </div>
+          </AuthAlert>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">

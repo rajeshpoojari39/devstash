@@ -20,6 +20,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { BillingIntervalToggle } from "@/components/billing/billing-interval-toggle";
+import {
+  useStripeCheckout,
+  type BillingInterval,
+} from "@/hooks/use-stripe-checkout";
 import { cn } from "@/lib/utils";
 
 interface SubscriptionCardProps {
@@ -29,8 +34,6 @@ interface SubscriptionCardProps {
   maxItems?: number;
   maxCollections?: number;
 }
-
-type BillingInterval = "monthly" | "yearly";
 
 export function SubscriptionCard({
   isPro,
@@ -42,7 +45,7 @@ export function SubscriptionCard({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [interval, setInterval] = useState<BillingInterval>("monthly");
-  const [isLoading, setIsLoading] = useState(false);
+  const { isLoading, startCheckout, openBillingPortal } = useStripeCheckout();
   const handledCheckoutRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -62,57 +65,8 @@ export function SubscriptionCard({
     }
   }, [searchParams, router]);
 
-  async function handleCheckout() {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interval }),
-      });
-
-      const data = (await response.json().catch(() => null)) as {
-        url?: string;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.url) {
-        toast.error(data?.error ?? "Failed to start checkout.");
-        setIsLoading(false);
-        return;
-      }
-
-      window.location.href = data.url;
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-      setIsLoading(false);
-    }
-  }
-
-  async function handleManageBilling() {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/stripe/portal", {
-        method: "POST",
-      });
-
-      const data = (await response.json().catch(() => null)) as {
-        url?: string;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.url) {
-        toast.error(data?.error ?? "Failed to open billing portal.");
-        setIsLoading(false);
-        return;
-      }
-
-      window.location.href = data.url;
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-      setIsLoading(false);
-    }
-  }
+  const handleCheckout = () => startCheckout(interval);
+  const handleManageBilling = () => openBillingPortal();
 
   const itemPercent = Math.min(100, Math.round((totalItems / maxItems) * 100));
   const collectionPercent = Math.min(
@@ -248,50 +202,12 @@ export function SubscriptionCard({
                 </p>
 
                 {/* Monthly / Yearly Toggle */}
-                <div
-                  role="radiogroup"
-                  aria-label="Billing interval"
-                  className="inline-flex items-center rounded-lg border border-border/70 bg-background/60 p-1 gap-1"
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={interval === "monthly"}
-                    onClick={() => setInterval("monthly")}
-                    className={cn(
-                      "px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
-                      interval === "monthly"
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    Monthly ($8/mo)
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={interval === "yearly"}
-                    onClick={() => setInterval("yearly")}
-                    className={cn(
-                      "px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5",
-                      interval === "yearly"
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <span>Yearly ($72/yr)</span>
-                    <span
-                      className={cn(
-                        "text-[10px] px-1.5 py-0.5 rounded font-semibold",
-                        interval === "yearly"
-                          ? "bg-primary-foreground/20 text-primary-foreground"
-                          : "bg-emerald-500/15 text-emerald-400",
-                      )}
-                    >
-                      Save 25%
-                    </span>
-                  </button>
-                </div>
+                <BillingIntervalToggle
+                  value={interval}
+                  onChange={setInterval}
+                  disabled={isLoading}
+                  variant="inline"
+                />
               </div>
 
               <Button

@@ -15,7 +15,6 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,14 +24,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { BillingIntervalToggle } from "@/components/billing/billing-interval-toggle";
+import {
+  useStripeCheckout,
+  type BillingInterval,
+} from "@/hooks/use-stripe-checkout";
 import { formatItemTypeTitle } from "@/lib/item-utils";
-import { cn } from "@/lib/utils";
 
 interface ProUpgradeViewProps {
   itemTypeName: string;
 }
-
-type BillingInterval = "monthly" | "yearly";
 
 const COMPARISON_ROWS = [
   {
@@ -64,36 +65,10 @@ const PRO_HIGHLIGHTS = [
 
 export function ProUpgradeView({ itemTypeName }: ProUpgradeViewProps) {
   const [interval, setInterval] = useState<BillingInterval>("monthly");
-  const [isLoading, setIsLoading] = useState(false);
+  const { isLoading, startCheckout } = useStripeCheckout();
 
   const categoryTitle = formatItemTypeTitle(itemTypeName);
-
-  async function handleCheckout() {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interval }),
-      });
-
-      const data = (await response.json().catch(() => null)) as {
-        url?: string;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.url) {
-        toast.error(data?.error ?? "Failed to start checkout.");
-        setIsLoading(false);
-        return;
-      }
-
-      window.location.href = data.url;
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-      setIsLoading(false);
-    }
-  }
+  const handleCheckout = () => startCheckout(interval);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-8">
@@ -234,50 +209,12 @@ export function ProUpgradeView({ itemTypeName }: ProUpgradeViewProps) {
           <CardContent className="p-5 flex-1 flex flex-col justify-between gap-6">
             <div className="space-y-5">
               {/* Monthly / Yearly Toggle */}
-              <div
-                role="radiogroup"
-                aria-label="Billing interval"
-                className="grid grid-cols-2 rounded-lg border border-border/70 bg-background/60 p-1 gap-1"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={interval === "monthly"}
-                  onClick={() => setInterval("monthly")}
-                  className={cn(
-                    "px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer",
-                    interval === "monthly"
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  Monthly
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={interval === "yearly"}
-                  onClick={() => setInterval("yearly")}
-                  className={cn(
-                    "px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5",
-                    interval === "yearly"
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span>Yearly</span>
-                  <span
-                    className={cn(
-                      "text-[10px] px-1.5 py-0.5 rounded font-semibold",
-                      interval === "yearly"
-                        ? "bg-primary-foreground/20 text-primary-foreground"
-                        : "bg-emerald-500/15 text-emerald-400",
-                    )}
-                  >
-                    -25%
-                  </span>
-                </button>
-              </div>
+              <BillingIntervalToggle
+                value={interval}
+                onChange={setInterval}
+                disabled={isLoading}
+                variant="grid"
+              />
 
               {/* Price Display */}
               <div className="rounded-lg border border-border/60 bg-muted/15 p-4 space-y-1">

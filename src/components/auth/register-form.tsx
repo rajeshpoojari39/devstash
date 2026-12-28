@@ -8,9 +8,7 @@ import {
   User,
   Mail,
   Lock,
-  AlertCircle,
   Loader2,
-  CheckCircle2,
   RefreshCw,
   ArrowRight,
 } from "lucide-react";
@@ -25,7 +23,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AuthAlert } from "@/components/auth/auth-alert";
+import { CheckInboxCard } from "@/components/auth/check-inbox-card";
 import { GitHubOAuthButton } from "@/components/auth/github-oauth-button";
+import { useResendVerification } from "@/hooks/use-resend-verification";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -41,7 +42,7 @@ export function RegisterForm() {
   const [registeredEmail, setRegisteredEmail] = React.useState<string | null>(
     null,
   );
-  const [isResending, setIsResending] = React.useState(false);
+  const { isResending, resend } = useResendVerification();
   const [resendStatus, setResendStatus] = React.useState<{
     success?: boolean;
     message?: string;
@@ -117,37 +118,12 @@ export function RegisterForm() {
   async function handleResendVerification() {
     if (!registeredEmail) return;
 
-    setIsResending(true);
     setResendStatus(null);
-
-    try {
-      const res = await fetch("/api/auth/resend-verification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: registeredEmail }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setResendStatus({
-          success: true,
-          message: data.message || "A new verification email has been sent!",
-        });
-      } else {
-        setResendStatus({
-          success: false,
-          message: data.error || "Failed to resend verification email.",
-        });
-      }
-    } catch {
-      setResendStatus({
-        success: false,
-        message: "Network error. Please try again later.",
-      });
-    } finally {
-      setIsResending(false);
-    }
+    const result = await resend(
+      registeredEmail,
+      "A new verification email has been sent!",
+    );
+    setResendStatus(result);
   }
 
   async function handleGitHubSignUp() {
@@ -164,52 +140,23 @@ export function RegisterForm() {
   // Render Post-Registration "Check Your Email" State
   if (registeredEmail) {
     return (
-      <Card className="w-full max-w-md border-border/80 bg-card/95 shadow-xl backdrop-blur">
-        <CardHeader className="text-center pb-4">
-          <div>
-            <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight">
-              Check your inbox
-            </CardTitle>
-            <CardDescription className="text-sm text-muted-foreground mt-1">
-              Verify your email address to get started
-            </CardDescription>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-primary">
-            <Mail className="h-7 w-7" />
-          </div>
-
-          <div className="space-y-2 text-sm text-neutral-300">
-            <p>We&apos;ve sent a verification link to:</p>
-            <p className="font-semibold text-foreground bg-muted/60 py-1.5 px-3 rounded-md border border-border inline-block break-all">
-              {registeredEmail}
-            </p>
-            <p className="text-xs text-muted-foreground pt-1">
-              Click the link in your email to activate your account. The link
-              will expire in 24 hours.
-            </p>
-          </div>
-
-          {resendStatus && (
-            <div
-              className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm text-left ${
-                resendStatus.success
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                  : "border-destructive/40 bg-destructive/10 text-destructive"
-              }`}
-            >
-              {resendStatus.success ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              )}
-              <p>{resendStatus.message}</p>
-            </div>
-          )}
-
-          <div className="pt-2 space-y-2">
+      <CheckInboxCard
+        subtitle="Verify your email address to get started"
+        icon={<Mail className="h-7 w-7" />}
+        iconWrapperClassName="bg-primary/10 border-primary/20 text-primary"
+        introText="We've sent a verification link to:"
+        email={registeredEmail}
+        expiryText="Click the link in your email to activate your account. The link will expire in 24 hours."
+        statusBanner={
+          resendStatus?.message ? (
+            <AuthAlert
+              variant={resendStatus.success ? "success" : "error"}
+              message={resendStatus.message}
+            />
+          ) : null
+        }
+        actions={
+          <>
             <Button
               type="button"
               variant="outline"
@@ -237,25 +184,14 @@ export function RegisterForm() {
               <span>Go to Sign In</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </div>
-        </CardContent>
-
-        <CardFooter className="flex flex-col items-center gap-2 border-t border-border pt-4 text-center">
-          <p className="text-xs text-muted-foreground">
-            Entered the wrong email?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setRegisteredEmail(null);
-                setIsLoading(false);
-              }}
-              className="font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors cursor-pointer"
-            >
-              Try again
-            </button>
-          </p>
-        </CardFooter>
-      </Card>
+          </>
+        }
+        footerPrompt="Entered the wrong email?"
+        onRetry={() => {
+          setRegisteredEmail(null);
+          setIsLoading(false);
+        }}
+      />
     );
   }
 
@@ -276,10 +212,7 @@ export function RegisterForm() {
       <CardContent className="space-y-4">
         {/* Error Banner */}
         {errorMessage && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>{errorMessage}</p>
-          </div>
+          <AuthAlert variant="error" message={errorMessage} />
         )}
 
         {/* GitHub OAuth Button & Divider */}
